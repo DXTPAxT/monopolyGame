@@ -781,7 +781,7 @@ export function GameBoard3D({
           transform
           position={[0, 0.04, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
-          scale={0.56}
+          scale={1.35}
           pointerEvents="none"
           style={{ pointerEvents: 'none', zIndex: 0 }}
         >
