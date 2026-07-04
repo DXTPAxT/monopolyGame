@@ -15,7 +15,6 @@ import {
   playBuildHotelSound,
   playDrawCardSound,
   playJailSound,
-  playVictorySound,
   playTurnStartSound,
   playPaySound,
   playSadSound

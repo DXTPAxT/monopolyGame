@@ -4,6 +4,7 @@ import { OrbitControls, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { Token3D } from './Token3D';
 import { DieMesh, getSkinColors } from './Dice3D';
+import type { GameState, Player, TileMetadata } from '../../types/game';
 import { getBoardTheme } from '../../data/boardThemes';
 import { ThemeCenterDecoration } from './ThemeCenterDecoration';
 

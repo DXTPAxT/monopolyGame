@@ -564,3 +564,37 @@ export function playJailSound() {
     o2.connect(g2); g2.connect(ctx.destination); o2.start(now + 0.3); o2.stop(now + 0.5);
   } catch (e) { console.warn('Web Audio error:', e); }
 }
+
+/** Trả tiền thuê / thuế — tiếng "whomp" trầm buồn */
+export function playPaySound() {
+  if (muted) return;
+  try {
+    const ctx = getAudioContext(); const now = ctx.currentTime;
+    const osc = ctx.createOscillator(); const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(300, now);
+    osc.frequency.exponentialRampToValueAtTime(100, now + 0.25);
+    gain.gain.setValueAtTime(0.1, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.25);
+  } catch (e) { console.warn('Web Audio error:', e); }
+}
+
+/** Phá sản — tiếng buồn xuống thấp dần */
+export function playSadSound() {
+  if (muted) return;
+  try {
+    const ctx = getAudioContext(); const now = ctx.currentTime;
+    const notes = [392, 330, 262, 196]; // G4 E4 C4 G3 — đi xuống
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, now + idx * 0.15);
+      gain.gain.setValueAtTime(0.07, now + idx * 0.15);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.15 + 0.2);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now + idx * 0.15); osc.stop(now + idx * 0.15 + 0.2);
+    });
+  } catch (e) { console.warn('Web Audio error:', e); }
+}
+
