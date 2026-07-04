@@ -141,7 +141,7 @@ describe('cardEngine — moveTo', () => {
     expect(player.money).toBe(1500);
   });
 
-  it('moveTo tile behind current position: passes GO, awards $200', () => {
+  it('moveTo tile behind current position: passes GO, awards $300', () => {
     const player = makePlayer({ position: 30, money: 1500 });
     const state = makeState([player]);
     const card = makeCard({ kind: 'moveTo', target: 5, grantGo: true });
@@ -149,7 +149,7 @@ describe('cardEngine — moveTo', () => {
     applyCard(state, player, card);
 
     expect(player.position).toBe(5);
-    expect(player.money).toBe(1700);
+    expect(player.money).toBe(1800);
   });
 
   it('moveTo with grantGo=false: no salary even when position wraps', () => {
@@ -176,7 +176,7 @@ describe('cardEngine — moveBy', () => {
     expect(player.money).toBe(1500);
   });
 
-  it('forward steps crossing GO: awards $200', () => {
+  it('forward steps crossing GO: awards $300', () => {
     const player = makePlayer({ position: 38, money: 1500 });
     const state = makeState([player]);
     const card = makeCard({ kind: 'moveBy', amount: 4 });
@@ -184,7 +184,7 @@ describe('cardEngine — moveBy', () => {
     applyCard(state, player, card);
 
     expect(player.position).toBe(2);
-    expect(player.money).toBe(1700);
+    expect(player.money).toBe(1800);
   });
 
   it('negative steps (backward): no salary even crossing 0', () => {
@@ -301,7 +301,7 @@ describe('cardEngine — advanceToGo', () => {
     applyCard(state, player, card);
 
     expect(player.position).toBe(0);
-    expect(player.money).toBe(1700); // 1500 + 200
+    expect(player.money).toBe(2100); // 1500 + 600
   });
 
   it('awards salary even if player is already at GO', () => {
@@ -312,7 +312,7 @@ describe('cardEngine — advanceToGo', () => {
     applyCard(state, player, card);
 
     expect(player.position).toBe(0);
-    expect(player.money).toBe(1700);
+    expect(player.money).toBe(2100);
   });
 });
 
@@ -330,7 +330,7 @@ describe('cardEngine — nearest (railroad)', () => {
     expect(player.money).toBe(1500); // did not pass GO
   });
 
-  it('from position 36: nearest railroad is tile 5 (wraps, 9 steps, passes GO → +200)', () => {
+  it('from position 36: nearest railroad is tile 5 (wraps, 9 steps, passes GO → +300)', () => {
     const player = makePlayer({ position: 36, money: 1500 });
     const state = makeState([player]);
     const card = makeCard({ kind: 'nearest', nearest: 'railroad' });
@@ -339,7 +339,7 @@ describe('cardEngine — nearest (railroad)', () => {
 
     // 36 + 9 = 45 → 45 % 40 = 5
     expect(player.position).toBe(5);
-    expect(player.money).toBe(1700); // passed GO
+    expect(player.money).toBe(1800); // passed GO
   });
 
   it('from position 25: nearest railroad is tile 35 (10 steps, no GO)', () => {
@@ -378,6 +378,6 @@ describe('cardEngine — nearest (utility)', () => {
     // 30 → 28? 28 is behind 30, so next is 12 (wrapping)
     // Steps from 30 to 12 forward = 40 - 30 + 12 = 22
     expect(player.position).toBe(12);
-    expect(player.money).toBe(1700); // passed GO
+    expect(player.money).toBe(1800); // passed GO
   });
 });

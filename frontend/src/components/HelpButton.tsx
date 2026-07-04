@@ -126,7 +126,7 @@ export function HelpButton() {
               {/* Đi qua ô GO */}
               <section>
                 <h3 className="font-bold text-indigo-300 mb-2">Ô Bắt Đầu (GO)</h3>
-                <p>Đi qua ô Bắt Đầu nhận $200 (bao gồm khi kết thúc lượt ở đó).</p>
+                <p>Đi qua ô Bắt Đầu nhận $300, đáp đúng ô Bắt Đầu nhận $600.</p>
               </section>
 
               {/* Phá sản */}

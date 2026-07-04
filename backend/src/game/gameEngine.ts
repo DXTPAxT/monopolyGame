@@ -159,7 +159,13 @@ export function rollDiceAndMove(state: GameState): { state: GameState; event: st
   }
 
   const mv = moveBy(state, player, total);
-  if (mv.passedGo) log += ' Đi qua ô Bắt Đầu, nhận $200.';
+  if (mv.passedGo) {
+    if (player.position === 0) {
+      log += ' Đáp đúng ô Bắt Đầu, nhận $600.';
+    } else {
+      log += ' Đi qua ô Bắt Đầu, nhận $300.';
+    }
+  }
   state.hasMoved = true;
   const tile = getTile(player.position);
   log += ` Đi vào ô [${tile.name}].`;
@@ -259,11 +265,7 @@ export function announceTileLanding(
     }
 
     default: {
-      // GO, Jail (thăm viếng): GO doubleGo là thưởng thụ động, áp ngay (không cần modal xác nhận).
-      if (tile.id === 0 && state.settings.houseRules.doubleGo) {
-        player.money += 200;
-        state.logs.push(`${player.name} đáp đúng ô Bắt Đầu — thưởng gấp đôi (+$200)!`);
-      }
+      // GO, Jail (thăm viếng): Bỏ cộng dồn doubleGo vì đã xử lý trực tiếp $600 khi giẫm vào ô GO ở movement.ts
       clearModals(state);
       break;
     }
@@ -450,7 +452,7 @@ export function handleGoBonus(
   _tileId?: number,
 ): { state: GameState; event: string } {
   clearModals(state);
-  return { state, event: 'Ô Bắt Đầu nay áp dụng luật chuẩn ($200 khi đi qua).' };
+  return { state, event: 'Ô Bắt Đầu nay áp dụng luật chuẩn ($300 khi đi qua).' };
 }
 
 // ---------- End Turn ----------

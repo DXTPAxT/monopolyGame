@@ -123,9 +123,9 @@ export function applyCard(
 
     case 'advanceToGo': {
       player.position = 0;
-      player.money += GO_SALARY;
+      player.money += 600;
       events.push(
-        `${player.name} tiến đến ô GO và nhận $${GO_SALARY}.`,
+        `${player.name} đáp đúng ô Bắt Đầu và nhận $600.`,
       );
       break;
     }

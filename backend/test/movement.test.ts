@@ -22,14 +22,14 @@ function makePlayer(position: number, money = 1500): Player {
 const state = {} as unknown as GameState;
 
 describe('moveBy', () => {
-  it('case 1: player at 38, moveBy 4 → newPosition 2, passedGo true, +200', () => {
+  it('case 1: player at 38, moveBy 4 → newPosition 2, passedGo true, +300', () => {
     const player = makePlayer(38, 1500);
     const result = moveBy(state, player, 4);
 
     expect(result.newPosition).toBe(2);
     expect(result.passedGo).toBe(true);
     expect(player.position).toBe(2);
-    expect(player.money).toBe(1700);
+    expect(player.money).toBe(1800);
     expect(result.events.length).toBeGreaterThan(0);
   });
 
@@ -66,14 +66,14 @@ describe('moveBy', () => {
 });
 
 describe('moveTo', () => {
-  it('case 5: from 36 to tileId 5 (default grantGo) → passedGo true, +200', () => {
+  it('case 5: from 36 to tileId 5 (default grantGo) → passedGo true, +300', () => {
     const player = makePlayer(36, 1500);
     const result = moveTo(state, player, 5);
 
     expect(result.newPosition).toBe(5);
     expect(result.passedGo).toBe(true);
     expect(player.position).toBe(5);
-    expect(player.money).toBe(1700);
+    expect(player.money).toBe(1800);
     expect(result.events.length).toBeGreaterThan(0);
   });
 
@@ -87,13 +87,13 @@ describe('moveTo', () => {
     expect(player.money).toBe(1500);
   });
 
-  it('landing exactly on GO (tileId 0) from higher position → passedGo true, +200', () => {
+  it('landing exactly on GO (tileId 0) from higher position → passedGo true, +600', () => {
     const player = makePlayer(15, 1500);
     const result = moveTo(state, player, 0);
 
     expect(result.newPosition).toBe(0);
     expect(result.passedGo).toBe(true);
-    expect(player.money).toBe(1700);
+    expect(player.money).toBe(2100);
   });
 
   it('moveTo a higher tileId (no wrap) → passedGo false, no salary', () => {

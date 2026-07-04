@@ -65,7 +65,7 @@ export function PlayerList({ players, activePlayerIndex, tiles, playerId }: Play
         const diff = p.money - oldMoney;
         let text = diff > 0 ? `+$${diff}` : `-$${Math.abs(diff)}`;
 
-        if (p.position === 0 && diff === 200) {
+        if (p.position === 0 && diff === 600) {
           text += ' Bắt đầu';
         } else if (diff < 0) {
           const oldOwned = prevOwnedCount[p.id] || 0;

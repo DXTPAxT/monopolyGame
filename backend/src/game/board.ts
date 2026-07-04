@@ -12,7 +12,7 @@ export const GO_TILE = 0;
 export const JAIL_TILE = 10;
 export const FREE_PARKING_TILE = 20;
 export const GO_TO_JAIL_TILE = 30;
-export const GO_SALARY = 200;
+export const GO_SALARY = 300;
 
 // Giới hạn kho nhà/khách sạn toàn bàn (RULES §7.4)
 export const HOUSE_TOTAL = 32;

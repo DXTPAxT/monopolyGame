@@ -23,8 +23,13 @@ export function moveBy(_state: GameState, player: Player, steps: number): MoveRe
     player.position = newPosition;
 
     if (passedGo) {
-      player.money += GO_SALARY;
-      events.push(`${player.name} đi qua ô GO và nhận $${GO_SALARY}.`);
+      if (newPosition === 0) {
+        player.money += 600;
+        events.push(`${player.name} đáp đúng ô Bắt Đầu và nhận $600.`);
+      } else {
+        player.money += GO_SALARY;
+        events.push(`${player.name} đi qua ô Bắt Đầu và nhận $${GO_SALARY}.`);
+      }
     }
 
     return { newPosition, passedGo, events };
@@ -49,10 +54,13 @@ export function moveTo(_state: GameState, player: Player, tileId: number, opts?:
 
   player.position = tileId;
 
-  if (passedGo) {
+  if (grantGo && tileId === 0) {
+    player.money += 600;
+    events.push(`${player.name} đáp đúng ô Bắt Đầu và nhận $600.`);
+  } else if (passedGo) {
     player.money += GO_SALARY;
-    events.push(`${player.name} đi qua ô GO và nhận $${GO_SALARY}.`);
+    events.push(`${player.name} đi qua ô Bắt Đầu và nhận $${GO_SALARY}.`);
   }
 
-  return { newPosition: tileId, passedGo, events };
+  return { newPosition: tileId, passedGo: grantGo && (tileId < oldPosition || tileId === 0), events };
 }
