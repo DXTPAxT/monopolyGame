@@ -7,7 +7,19 @@ import { BottomSheet } from './mobile/BottomSheet';
 
 import type { GameState, Player, TileMetadata } from '../types/game';
 import boardDataRaw from '../data/board.json';
-import { playTokenMoveSound, playDiceRollingSound } from '../utils/sound';
+import {
+  playTokenMoveSound,
+  playDiceRollingSound,
+  playBuyPropertySound,
+  playBuildHouseSound,
+  playBuildHotelSound,
+  playDrawCardSound,
+  playJailSound,
+  playVictorySound,
+  playTurnStartSound,
+  playPaySound,
+  playSadSound
+} from '../utils/sound';
 import { Coins, Lock, Skull, ShieldAlert, HelpCircle, Gift, ArrowRight, FileText } from 'lucide-react';
 
 const boardData = boardDataRaw as TileMetadata[];
@@ -80,6 +92,9 @@ export function Board({
       setLocalDiceRolling(false);
       setDiceRevealActive(false);
       setWalkBlocked(false);
+      if (players[activePlayerIndex]?.id === playerId) {
+        playTurnStartSound();
+      }
       return;
     }
 
@@ -209,6 +224,31 @@ export function Board({
     onAnimationStatusChange?.(isAnimationDone);
   }, [isAnimationDone, onAnimationStatusChange]);
 
+  // Trọng tâm: Phát sound effect tương ứng khi mở các modal hành động khác nhau
+  useEffect(() => {
+    if (!gameState.activeModal || !isAnimationDone) return;
+    
+    // Chỉ chạy nếu chính mình đang đến lượt (hoặc khi modal hiện ra cho mình quyết định/xem)
+    switch (gameState.activeModal) {
+      case 'pay_rent':
+      case 'pay_tax':
+        playPaySound();
+        break;
+      case 'jail':
+        playJailSound();
+        break;
+      case 'chance':
+      case 'community_chest':
+        playDrawCardSound();
+        break;
+      case 'bankruptcy':
+        playSadSound();
+        break;
+      default:
+        break;
+    }
+  }, [gameState.activeModal, isAnimationDone]);
+
   // Kiểm tra nhóm độc quyền (Monopoly) của một ô đất để vẽ hiệu ứng viền phát sáng
   const isGroupMonopoly = (group: string, ownerId: string | null): boolean => {
     if (!ownerId || group === 'railroad' || group === 'utility') return false;
@@ -298,7 +338,19 @@ export function Board({
           <BuildModal
             tileId={buildTileId}
             gameState={gameState}
-            onBuild={buildHouse}
+            onBuild={(tileId) => {
+              const tileState = gameState.tiles.find((t) => t.id === tileId);
+              if (tileState) {
+                if (tileState.houses === 4) {
+                  playBuildHotelSound();
+                } else {
+                  playBuildHouseSound();
+                }
+              } else {
+                playBuildHouseSound();
+              }
+              buildHouse(tileId);
+            }}
             onDone={finishBuild}
           />
         );
@@ -378,7 +430,7 @@ export function Board({
             {/* Action buttons */}
             <div className="flex gap-4">
               <button
-                onClick={buyProperty}
+                onClick={() => { buyProperty(); playBuyPropertySound(); }}
                 disabled={!hasEnoughMoney}
                 className={`flex-1 py-2.5 text-xs rounded-xl transition-all uppercase tracking-wider border font-bold ${
                   hasEnoughMoney

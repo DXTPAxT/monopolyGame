@@ -20,7 +20,7 @@ const PIP_POSITIONS: Record<number, [number, number][]> = {
   ],
 };
 
-type SkinName = 'neon' | 'jade' | 'wood';
+type SkinName = 'neon' | 'jade' | 'wood' | 'lava' | 'ice' | 'galaxy' | 'sakura' | 'gold';
 
 export interface SkinColors {
   face: string;
@@ -32,14 +32,21 @@ export interface SkinColors {
 }
 
 export const SKINS: Record<SkinName, SkinColors> = {
-  neon:  { face: '#0a0f1e', pip: '#a5f3ff', emissive: '#00e5ff', emissiveIntensity: 0.06, roughness: 0.2, metalness: 0.6 },
-  jade:  { face: '#0e8a5f', pip: '#eafff4', emissive: '#19c47f', emissiveIntensity: 0.12, roughness: 0.25, metalness: 0.35 },
-  wood:  { face: '#7a4a22', pip: '#f5e6cf', emissive: '#3a1f0a', emissiveIntensity: 0.04, roughness: 0.9, metalness: 0.0 },
+  neon:    { face: '#0a0f1e', pip: '#a5f3ff', emissive: '#00e5ff', emissiveIntensity: 0.06, roughness: 0.2, metalness: 0.6 },
+  jade:    { face: '#0e8a5f', pip: '#eafff4', emissive: '#19c47f', emissiveIntensity: 0.12, roughness: 0.25, metalness: 0.35 },
+  wood:    { face: '#7a4a22', pip: '#f5e6cf', emissive: '#3a1f0a', emissiveIntensity: 0.04, roughness: 0.9, metalness: 0.0 },
+  lava:    { face: '#2a0a00', pip: '#ff6b35', emissive: '#ff3300', emissiveIntensity: 0.15, roughness: 0.3, metalness: 0.4 },
+  ice:     { face: '#0a2a3a', pip: '#b3ecff', emissive: '#66d9ff', emissiveIntensity: 0.10, roughness: 0.1, metalness: 0.7 },
+  galaxy:  { face: '#0d0020', pip: '#d4a5ff', emissive: '#8b5cf6', emissiveIntensity: 0.12, roughness: 0.15, metalness: 0.5 },
+  sakura:  { face: '#2a0a1a', pip: '#ffb3d9', emissive: '#ff69b4', emissiveIntensity: 0.08, roughness: 0.3, metalness: 0.3 },
+  gold:    { face: '#1a1400', pip: '#ffd700', emissive: '#daa520', emissiveIntensity: 0.14, roughness: 0.2, metalness: 0.8 },
 };
 
 export function getSkinColors(skin?: string): SkinColors {
-  const key: SkinName = skin === 'jade' ? 'jade' : skin === 'wood' ? 'wood' : 'neon';
-  return SKINS[key];
+  if (skin && skin in SKINS) {
+    return SKINS[skin as SkinName];
+  }
+  return SKINS.neon;
 }
 
 // Build a CanvasTexture for a single face showing `value` pips

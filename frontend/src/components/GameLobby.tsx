@@ -223,7 +223,7 @@ export function GameLobby({
             {/* Chọn quân cờ (skin) */}
             <div className="mb-5">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Chọn quân cờ</label>
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-5 gap-1.5">
                 {TOKEN_SKINS.map((skin) => {
                   const takenByOther = players.some((p) => p.tokenSkin === skin.id && p.id !== playerId);
                   const mine = mySkin === skin.id;
@@ -342,7 +342,7 @@ export function GameLobby({
                 {/* Chủ đề bàn cờ */}
                 <div className="mt-3">
                   <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Chủ đề bàn cờ</span>
-                  <div className="flex gap-1.5">
+                  <div className="grid grid-cols-4 gap-1.5">
                     {BOARD_SKINS.map((b) => (
                       <button
                         key={b.id}
@@ -363,7 +363,7 @@ export function GameLobby({
                 {/* Chủ đề xúc xắc */}
                 <div className="mt-2.5">
                   <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Chủ đề xúc xắc</span>
-                  <div className="flex gap-1.5">
+                  <div className="grid grid-cols-4 gap-1.5">
                     {DICE_SKINS.map((d) => (
                       <button
                         key={d.id}

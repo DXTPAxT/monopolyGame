@@ -299,6 +299,130 @@ export function playTokenMoveSound(skinId: string) {
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
         break;
       }
+      case 'ufo': {
+        // UFO tia laser beam — tần số tăng nhanh kiểu ngoài hành tinh
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(2000, now + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(800, now + 0.2);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        break;
+      }
+      case 'phoenix': {
+        // Phượng hoàng — tiếng kêu lửa, cao vút rồi lượn xuống
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(800, now);
+        osc.frequency.exponentialRampToValueAtTime(1800, now + 0.08);
+        osc.frequency.exponentialRampToValueAtTime(600, now + 0.2);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        break;
+      }
+      case 'ninja': {
+        // Ninja — swoosh gió cắt không khí, nhanh + sắc
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(2000, now);
+        osc.frequency.exponentialRampToValueAtTime(200, now + 0.1);
+        gain.gain.setValueAtTime(0.04, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        break;
+      }
+      case 'mermaid': {
+        // Nàng tiên cá — splash bubble mềm mại
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, now);
+        osc.frequency.linearRampToValueAtTime(900, now + 0.06);
+        osc.frequency.linearRampToValueAtTime(400, now + 0.12);
+        osc.frequency.linearRampToValueAtTime(700, now + 0.18);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        break;
+      }
+      case 'robot': {
+        // Robot — beep-boop 8-bit, 2 nốt nhanh
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.setValueAtTime(660, now + 0.06);
+        gain.gain.setValueAtTime(0.04, now);
+        gain.gain.setValueAtTime(0.04, now + 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        break;
+      }
+      case 'unicorn': {
+        // Kỳ lân — arpeggio ma thuật lung linh C5-E5-G5-C6
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523, now);
+        osc.frequency.setValueAtTime(659, now + 0.04);
+        osc.frequency.setValueAtTime(784, now + 0.08);
+        osc.frequency.setValueAtTime(1047, now + 0.12);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        break;
+      }
+      case 'octopus': {
+        // Bạch tuộc — squelch nhớp nhép, tần số nhảy bất thường
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(200, now);
+        osc.frequency.linearRampToValueAtTime(500, now + 0.04);
+        osc.frequency.linearRampToValueAtTime(150, now + 0.08);
+        osc.frequency.linearRampToValueAtTime(400, now + 0.12);
+        osc.frequency.linearRampToValueAtTime(100, now + 0.16);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        break;
+      }
+      case 'ghost': {
+        // Ma quỷ — woo~oo rùng rợn, tần số thấp lên xuống
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(250, now);
+        osc.frequency.linearRampToValueAtTime(400, now + 0.1);
+        osc.frequency.linearRampToValueAtTime(200, now + 0.2);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        break;
+      }
+      case 'crown': {
+        // Vương miện — fanfare hoàng gia G4-B4-D5
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(392, now);
+        osc.frequency.setValueAtTime(494, now + 0.06);
+        osc.frequency.setValueAtTime(587, now + 0.12);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        break;
+      }
+      case 'diamond': {
+        // Kim cương — bling lấp lánh sắc sảo, tần số cao
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1500, now);
+        osc.frequency.exponentialRampToValueAtTime(3000, now + 0.05);
+        osc.frequency.exponentialRampToValueAtTime(2000, now + 0.1);
+        gain.gain.setValueAtTime(0.04, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        break;
+      }
+      case 'astronaut': {
+        // Phi hành gia — radio vũ trụ, static + beep xa xôi
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(800, now);
+        osc.frequency.setValueAtTime(1000, now + 0.04);
+        osc.frequency.setValueAtTime(600, now + 0.08);
+        gain.gain.setValueAtTime(0.03, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        break;
+      }
+      case 'cat': {
+        // Mèo thần tài — meo~ dễ thương, tần số đi xuống mềm
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(700, now);
+        osc.frequency.linearRampToValueAtTime(500, now + 0.08);
+        osc.frequency.linearRampToValueAtTime(600, now + 0.14);
+        osc.frequency.linearRampToValueAtTime(350, now + 0.2);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        break;
+      }
       default: {
         // Default crisp board game token pop
         osc.type = 'sine';
@@ -318,4 +442,125 @@ export function playTokenMoveSound(skinId: string) {
   } catch (e) {
     console.warn('Web Audio error:', e);
   }
+}
+
+/** Âm thanh khi mua đất thành công — cha-ching đầu tư vui vẻ */
+export function playBuyPropertySound() {
+  if (muted) return;
+  try {
+    const ctx = getAudioContext();
+    const now = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+      gain.gain.setValueAtTime(0.07, now + idx * 0.07);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.12);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now + idx * 0.07); osc.stop(now + idx * 0.07 + 0.12);
+    });
+  } catch (e) { console.warn('Web Audio error:', e); }
+}
+
+/** Âm thanh khi xây nhà — búa đập 2 nhát */
+export function playBuildHouseSound() {
+  if (muted) return;
+  try {
+    const ctx = getAudioContext(); const now = ctx.currentTime;
+    for (let i = 0; i < 2; i++) {
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(200, now + i * 0.12);
+      osc.frequency.exponentialRampToValueAtTime(80, now + i * 0.12 + 0.08);
+      gain.gain.setValueAtTime(0.12, now + i * 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.005, now + i * 0.12 + 0.08);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now + i * 0.12); osc.stop(now + i * 0.12 + 0.08);
+    }
+  } catch (e) { console.warn('Web Audio error:', e); }
+}
+
+/** Âm thanh khi xây khách sạn — fanfare hoành tráng (G4 B4 D5 G5) */
+export function playBuildHotelSound() {
+  if (muted) return;
+  try {
+    const ctx = getAudioContext(); const now = ctx.currentTime;
+    [392, 494, 587, 784].forEach((freq, idx) => {
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+      gain.gain.setValueAtTime(0.08, now + idx * 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.18);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now + idx * 0.06); osc.stop(now + idx * 0.06 + 0.18);
+    });
+  } catch (e) { console.warn('Web Audio error:', e); }
+}
+
+/** Rút thẻ — swoosh lật thẻ + ding reveal */
+export function playDrawCardSound() {
+  if (muted) return;
+  try {
+    const ctx = getAudioContext(); const now = ctx.currentTime;
+    const o1 = ctx.createOscillator(); const g1 = ctx.createGain();
+    o1.type = 'sawtooth'; o1.frequency.setValueAtTime(400, now);
+    o1.frequency.exponentialRampToValueAtTime(1200, now + 0.08);
+    g1.gain.setValueAtTime(0.04, now);
+    g1.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    o1.connect(g1); g1.connect(ctx.destination); o1.start(now); o1.stop(now + 0.08);
+    const o2 = ctx.createOscillator(); const g2 = ctx.createGain();
+    o2.type = 'sine'; o2.frequency.setValueAtTime(880, now + 0.1);
+    g2.gain.setValueAtTime(0.06, now + 0.1);
+    g2.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    o2.connect(g2); g2.connect(ctx.destination); o2.start(now + 0.1); o2.stop(now + 0.25);
+  } catch (e) { console.warn('Web Audio error:', e); }
+}
+
+/** Bắt đầu lượt — notification nhỏ */
+export function playTurnStartSound() {
+  if (muted) return;
+  try {
+    const ctx = getAudioContext(); const now = ctx.currentTime;
+    const osc = ctx.createOscillator(); const gain = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(660, now);
+    osc.frequency.setValueAtTime(880, now + 0.06);
+    gain.gain.setValueAtTime(0.04, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + 0.12);
+  } catch (e) { console.warn('Web Audio error:', e); }
+}
+
+/** Thắng cuộc — victory fanfare (C5 E5 G5 C6 E6) */
+export function playVictorySound() {
+  if (muted) return;
+  try {
+    const ctx = getAudioContext(); const now = ctx.currentTime;
+    [523, 659, 784, 1047, 1319].forEach((freq, idx) => {
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+      gain.gain.setValueAtTime(0.08, now + idx * 0.1);
+      gain.gain.exponentialRampToValueAtTime(0.002, now + idx * 0.1 + 0.3);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now + idx * 0.1); osc.stop(now + idx * 0.1 + 0.3);
+    });
+  } catch (e) { console.warn('Web Audio error:', e); }
+}
+
+/** Vào tù — sắt rung + cửa đóng sầm */
+export function playJailSound() {
+  if (muted) return;
+  try {
+    const ctx = getAudioContext(); const now = ctx.currentTime;
+    for (let i = 0; i < 4; i++) {
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(300 + Math.random() * 200, now + i * 0.06);
+      gain.gain.setValueAtTime(0.08, now + i * 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.005, now + i * 0.06 + 0.05);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now + i * 0.06); osc.stop(now + i * 0.06 + 0.05);
+    }
+    const o2 = ctx.createOscillator(); const g2 = ctx.createGain();
+    o2.type = 'sine'; o2.frequency.setValueAtTime(60, now + 0.3);
+    o2.frequency.exponentialRampToValueAtTime(25, now + 0.5);
+    g2.gain.setValueAtTime(0.15, now + 0.3);
+    g2.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+    o2.connect(g2); g2.connect(ctx.destination); o2.start(now + 0.3); o2.stop(now + 0.5);
+  } catch (e) { console.warn('Web Audio error:', e); }
 }

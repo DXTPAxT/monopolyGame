@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import { Crown, RotateCcw, Trophy } from 'lucide-react';
 import type { GameState } from '../../types/game';
 import { netWorth } from '../../hooks/useGameSelectors';
 import { formatMoney } from '../../utils/format';
+import { playVictorySound } from '../../utils/sound';
 
 interface WinnerModalProps {
   gameState: GameState;
@@ -10,6 +12,10 @@ interface WinnerModalProps {
 }
 
 export function WinnerModal({ gameState, isHost, restartGame }: WinnerModalProps) {
+  useEffect(() => {
+    playVictorySound();
+  }, []);
+
   if (!gameState.winnerId) return null;
   const winner = gameState.players.find((p) => p.id === gameState.winnerId);
 

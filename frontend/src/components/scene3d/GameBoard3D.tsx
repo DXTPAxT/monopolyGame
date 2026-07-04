@@ -4,8 +4,8 @@ import { OrbitControls, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { Token3D } from './Token3D';
 import { DieMesh, getSkinColors } from './Dice3D';
-import type { GameState, Player, TileMetadata } from '../../types/game';
 import { getBoardTheme } from '../../data/boardThemes';
+import { ThemeCenterDecoration } from './ThemeCenterDecoration';
 
 // ─── Props ──────────────────────────────────────────────────────────────────
 interface GameBoard3DProps {
@@ -31,11 +31,15 @@ interface GameBoard3DProps {
   hudContent: React.ReactNode | null;
 }
 
-// ─── Theme Colors (BRIGHTER for readability) ────────────────────────────────
 const THEME_HEX: Record<string, { cell: string; frame: string; center: string }> = {
-  neon:    { cell: '#1e293b', frame: '#0f172a', center: '#0f172a' },
-  classic: { cell: '#134e30', frame: '#064e3b', center: '#052e16' },
-  tet:     { cell: '#3b1010', frame: '#7f1d1d', center: '#450a0a' },
+  neon:      { cell: '#1e293b', frame: '#0f172a', center: '#0f172a' },
+  classic:   { cell: '#134e30', frame: '#064e3b', center: '#052e16' },
+  tet:       { cell: '#3b1010', frame: '#7f1d1d', center: '#450a0a' },
+  cyberpunk: { cell: '#2e1065', frame: '#1e0040', center: '#13002a' },
+  ocean:     { cell: '#0c2d48', frame: '#0a1e3b', center: '#061525' },
+  wukong:    { cell: '#422006', frame: '#351a05', center: '#251004' },
+  galaxy:    { cell: '#1e1040', frame: '#0d0020', center: '#080015' },
+  sakura:    { cell: '#3b1028', frame: '#2a0a1a', center: '#1a0510' },
 };
 
 // ─── Group Color Mapping (vivid, bright for 3D) ─────────────────────────────
@@ -769,6 +773,19 @@ export function GameBoard3D({
           <boxGeometry args={[8.1, 0.01, 8.1]} />
           <meshStandardMaterial color={themeColors.center} roughness={0.5} metalness={0.05} />
         </mesh>
+
+        {/* ─── 2.5. Center Theme Decoration (DƯỚI HUD, DƯỚI dice) ─── */}
+        <Html
+          center
+          transform
+          position={[0, 0.04, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          scale={0.56}
+          pointerEvents="none"
+          style={{ pointerEvents: 'none', zIndex: 0 }}
+        >
+          <ThemeCenterDecoration themeId={boardTheme.id} />
+        </Html>
 
         {/* ─── 3. Render 40 Tiles ─── */}
         {boardData.map((tile) => {
