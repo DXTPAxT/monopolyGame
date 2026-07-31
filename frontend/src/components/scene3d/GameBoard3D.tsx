@@ -135,18 +135,38 @@ const getTokenOffset = (playerIndex: number, totalPlayers: number): [number, num
 // Resolution: 150 px per world unit (reduced from 300 for 4x VRAM savings)
 const PX_SCALE = 150;
 
-function makeTileTexture(
+/**
+ * Cache lớp nền TĨNH của mỗi ô, dựng lại rất hiếm khi so với texture động.
+ * Biến module-level nên sống qua nhiều ván — GameBoard3D dọn nó lúc unmount.
+ */
+const staticLayerCache = new Map<string, HTMLCanvasElement>();
+
+/**
+ * Vẽ phần TĨNH của ô: nền, viền ô, dải màu nhóm + bóng đổ, viền chủ sở hữu,
+ * tên ô (kể cả nhánh đổi tên "Sân Bay" khi airportMode), icon ô đặc biệt.
+ *
+ * Viền chủ sở hữu (ownerColor) nằm ở ĐÂY chứ không phải lớp động trong
+ * makeTileTexture: thứ tự vẽ GỐC luôn vẽ viền chủ sở hữu TRƯỚC tên ô, nên
+ * tên ô (chữ dài) đè lên mép viền — đúng ý đồ gốc. Nếu để viền ở lớp động
+ * (vẽ SAU khi drawImage lớp tĩnh đã có tên ô), viền sẽ đè LÊN TRÊN chữ,
+ * sai thị giác so với bản gốc. Đổi chủ đất (mua/cầm cố) hiếm hơn nhiều so
+ * với xây nhà (đổi rentLabel) nên cache theo ownerColor vẫn lời to: xây
+ * nhà không đổi ownerColor → vẫn trúng cache.
+ *
+ * Chỉ rentLabel ở lại làm lớp động thật sự trong makeTileTexture.
+ */
+function getStaticLayer(
   tile: TileMetadata,
-  w: number,
-  h: number,
+  PX_W: number,
+  PX_H: number,
   groupColor: string,
-  _cellColor: string,
-  ownerColor?: string,
-  rentLabel?: number | string,
-  airportMode?: boolean,
-): THREE.CanvasTexture {
-  const PX_W = Math.round(w * PX_SCALE);
-  const PX_H = Math.round(h * PX_SCALE);
+  ownerColor: string | undefined,
+  airportMode: boolean | undefined,
+): HTMLCanvasElement {
+  const key = `${tile.id}|${PX_W}x${PX_H}|${groupColor}|${ownerColor ?? ''}|${airportMode ? 1 : 0}`;
+  const cached = staticLayerCache.get(key);
+  if (cached) return cached;
+
   const c = document.createElement('canvas');
   c.width = PX_W;
   c.height = PX_H;
@@ -169,12 +189,13 @@ function makeTileTexture(
     const stripH = Math.round(PX_H * 0.22);
     ctx.fillStyle = groupColor;
     ctx.fillRect(0, 0, PX_W, stripH);
-    // Subtle inner shadow on strip bottom
-    const grad = ctx.createLinearGradient(0, stripH - 8, 0, stripH);
+    // Subtle inner shadow on strip bottom (4px ở PX_SCALE=150, tương đương 8px cũ ở 300)
+    const shadowH = 4;
+    const grad = ctx.createLinearGradient(0, stripH - shadowH, 0, stripH);
     grad.addColorStop(0, 'rgba(0,0,0,0)');
     grad.addColorStop(1, 'rgba(0,0,0,0.3)');
     ctx.fillStyle = grad;
-    ctx.fillRect(0, stripH - 8, PX_W, 8);
+    ctx.fillRect(0, stripH - shadowH, PX_W, shadowH);
   }
 
   // ─── Owner indicator (thick bright border) ───
@@ -223,14 +244,6 @@ function makeTileTexture(
     ctx.fillText(lines[i], PX_W / 2, startY + i * lineHeight);
   }
 
-  // ─── Tiền MẤT khi đáp vào ô (không phải giá mua) ───
-  // Chưa ai mua → không vẽ số nào. Có chủ rồi mới hiện tiền thuê.
-  if (rentLabel !== undefined && tile.type !== 'tax') {
-    ctx.font = `bold 21px "Inter", "Segoe UI", Arial, sans-serif`;
-    ctx.fillStyle = '#fca5a5';
-    ctx.fillText(rentLabelText(rentLabel), PX_W / 2, PX_H * 0.86);
-  }
-
   // ─── Special tile icons ───
   if (tile.type === 'go') {
     ctx.font = 'bold 46px Arial';
@@ -260,6 +273,43 @@ function makeTileTexture(
     ctx.font = 'bold 28px Arial';
     ctx.fillStyle = '#fb7185';
     ctx.fillText('🚔 VÀO TÙ!', PX_W / 2, PX_H * 0.72);
+  }
+
+  staticLayerCache.set(key, c);
+  return c;
+}
+
+function makeTileTexture(
+  tile: TileMetadata,
+  w: number,
+  h: number,
+  groupColor: string,
+  _cellColor: string,
+  ownerColor?: string,
+  rentLabel?: number | string,
+  airportMode?: boolean,
+): THREE.CanvasTexture {
+  const PX_W = Math.round(w * PX_SCALE);
+  const PX_H = Math.round(h * PX_SCALE);
+  const c = document.createElement('canvas');
+  c.width = PX_W;
+  c.height = PX_H;
+  const ctx = c.getContext('2d')!;
+
+  // Nền tĩnh đã dựng sẵn (hoặc lấy từ cache) — chỉ copy, không vẽ lại.
+  ctx.drawImage(getStaticLayer(tile, PX_W, PX_H, groupColor, ownerColor, airportMode), 0, 0);
+
+  // ─── Lớp ĐỘNG: Tiền MẤT khi đáp vào ô (không phải giá mua) ───
+  // Chưa ai mua → không vẽ số nào. Có chủ rồi mới hiện tiền thuê.
+  // canvas này là context MỚI (không phải context của lớp tĩnh) nên
+  // textAlign/textBaseline không được kế thừa — phải set lại tường minh,
+  // nếu không chữ tiền thuê sẽ lệch chỗ (mặc định textAlign='start').
+  if (rentLabel !== undefined && tile.type !== 'tax') {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `bold 21px "Inter", "Segoe UI", Arial, sans-serif`;
+    ctx.fillStyle = '#fca5a5';
+    ctx.fillText(rentLabelText(rentLabel), PX_W / 2, PX_H * 0.86);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -737,6 +787,12 @@ export function GameBoard3D({
   const themeColors = THEME_HEX[boardTheme.id] || THEME_HEX.neon;
 
   const diceColors = useMemo(() => getSkinColors(gameState.settings?.diceSkin), [gameState.settings?.diceSkin]);
+
+  // Cache lớp nền tĩnh của ô là biến module-level, sống qua nhiều ván nếu
+  // không dọn — GameBoard3D unmount (rời phòng/kết thúc ván) là lúc dọn.
+  useEffect(() => {
+    return () => { staticLayerCache.clear(); };
+  }, []);
 
   return (
     <div className="w-full h-full relative select-none">
