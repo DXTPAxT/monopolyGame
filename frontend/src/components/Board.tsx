@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { CenterStageControls } from './CenterStageControls';
 import { BuildModal } from './modals/BuildModal';
 import { AirportModal } from './modals/AirportModal';
@@ -201,12 +201,16 @@ export function Board({
   }, [players, visualPositions, walkBlocked, localDiceRolling, diceRevealActive]);
 
   // Lấy danh sách người chơi hiển thị trên từng ô cờ
-  const getPlayersOnTile = (tileId: number): Player[] => {
-    return players.filter((p) => {
-      const pos = visualPositions[p.id] !== undefined ? visualPositions[p.id] : p.position;
-      return pos === tileId && !p.isBankrupt;
-    });
-  };
+  // Dep: players (danh sách + trạng thái phá sản), visualPositions (vị trí đang chạy animation).
+  const getPlayersOnTile = useCallback(
+    (tileId: number): Player[] => {
+      return players.filter((p) => {
+        const pos = visualPositions[p.id] !== undefined ? visualPositions[p.id] : p.position;
+        return pos === tileId && !p.isBankrupt;
+      });
+    },
+    [players, visualPositions],
+  );
 
   const activePlayer = players[activePlayerIndex];
   const isMyTurn = activePlayer?.id === playerId;
@@ -253,15 +257,77 @@ export function Board({
   }, [gameState.activeModal, isAnimationDone]);
 
   // Kiểm tra nhóm độc quyền (Monopoly) của một ô đất để vẽ hiệu ứng viền phát sáng
-  const isGroupMonopoly = (group: string, ownerId: string | null): boolean => {
-    if (!ownerId || group === 'railroad' || group === 'utility') return false;
-    const groupTiles = boardData.filter(t => t.group === group);
-    if (groupTiles.length === 0) return false;
-    return groupTiles.every(gt => {
-      const ts = tiles.find(t => t.id === gt.id);
-      return ts && ts.ownerId === ownerId;
-    });
-  };
+  // Dep: chỉ `tiles` — `boardData` là hằng số module-level (import JSON), không
+  // đổi tham chiếu bao giờ nên không cần liệt kê trong mảng dep.
+  const isGroupMonopoly = useCallback(
+    (group: string, ownerId?: string | null): boolean => {
+      if (!ownerId || group === 'railroad' || group === 'utility') return false;
+      const groupTiles = boardData.filter(t => t.group === group);
+      if (groupTiles.length === 0) return false;
+      return groupTiles.every(gt => {
+        const ts = tiles.find(t => t.id === gt.id);
+        return ts && ts.ownerId === ownerId;
+      });
+    },
+    [tiles],
+  );
+
+  // Đếm số nhà ga / tiện ích mỗi người sở hữu — dựng 1 lần thay vì quét lại
+  // toàn bộ 40 ô cho MỖI ô nhà ga/tiện ích khi getCurrentRent tính thuê.
+  // Dep: chỉ `tiles` (boardData không đổi tham chiếu, xem giải thích ở trên).
+  const ownedCounts = useMemo(() => {
+    const rail = new Map<string, number>();
+    const util = new Map<string, number>();
+    for (const ts of tiles) {
+      if (!ts.ownerId) continue;
+      const type = boardData.find((b) => b.id === ts.id)?.type;
+      if (type === 'railroad') rail.set(ts.ownerId, (rail.get(ts.ownerId) ?? 0) + 1);
+      else if (type === 'utility') util.set(ts.ownerId, (util.get(ts.ownerId) ?? 0) + 1);
+    }
+    return { rail, util };
+  }, [tiles]);
+
+  // Tiền thuê hiện tại của một ô (tính theo chủ sở hữu, số nhà/khách sạn, độc quyền).
+  // Dep: tiles (trạng thái sở hữu/nhà), isGroupMonopoly (đọc tiles), ownedCounts (đọc tiles).
+  const getCurrentRent = useCallback(
+    (tile: TileMetadata): number | string | undefined => {
+      const tileState = tiles.find((t) => t.id === tile.id);
+      if (!tileState || !tileState.ownerId) return undefined;
+      if (tile.type === 'property' && tile.rent) {
+        if (tileState.hotel) return tile.rent[5];
+        else if (tileState.houses > 0) return tile.rent[tileState.houses];
+        else {
+          const isMono = isGroupMonopoly(tile.group, tileState.ownerId);
+          return isMono ? tile.rent[0] * 2 : tile.rent[0];
+        }
+      } else if (tile.type === 'railroad') {
+        const count = ownedCounts.rail.get(tileState.ownerId) ?? 0;
+        return [25, 50, 100, 200][count - 1] || 25;
+      } else if (tile.type === 'utility') {
+        const count = ownedCounts.util.get(tileState.ownerId) ?? 0;
+        return count >= 2 ? '10x' : '4x';
+      }
+      return undefined;
+    },
+    [tiles, isGroupMonopoly, ownedCounts],
+  );
+
+  // Ô đang được tô sáng (đích đến của quân vừa di chuyển tới).
+  // Dep: chỉ highlightedTileId.
+  const isHighlighted = useCallback(
+    (id: number): boolean => highlightedTileId === id,
+    [highlightedTileId],
+  );
+
+  // Màu viền chủ sở hữu của một ô, tra theo players.
+  // Dep: chỉ players.
+  const getOwnerColor = useCallback(
+    (ownerId?: string): string | undefined => {
+      const owner = players.find((p) => p.id === ownerId);
+      return owner?.color;
+    },
+    [players],
+  );
 
   // RENDER DYNAMIC EMERGENCE CARDS FOR USER ACTIONS (Monopoly GO style bottom slide-up panels)
   const renderCenterStageModal = () => {
@@ -800,32 +866,11 @@ export function Board({
         buildHouse={buildHouse}
         visualPositions={visualPositions}
         boardData={boardData}
-        isHighlighted={(id) => highlightedTileId === id}
-        isGroupMonopoly={(group, ownerId) => isGroupMonopoly(group, ownerId)}
+        isHighlighted={isHighlighted}
+        isGroupMonopoly={isGroupMonopoly}
         getPlayersOnTile={getPlayersOnTile}
-        getOwnerColor={(ownerId) => {
-          const owner = players.find((p) => p.id === ownerId);
-          return owner?.color;
-        }}
-        getCurrentRent={(tile) => {
-          const tileState = tiles.find((t) => t.id === tile.id);
-          if (!tileState || !tileState.ownerId) return undefined;
-          if (tile.type === 'property' && tile.rent) {
-            if (tileState.hotel) return tile.rent[5];
-            else if (tileState.houses > 0) return tile.rent[tileState.houses];
-            else {
-              const isMono = isGroupMonopoly(tile.group, tileState.ownerId);
-              return isMono ? tile.rent[0] * 2 : tile.rent[0];
-            }
-          } else if (tile.type === 'railroad') {
-            const count = tiles.filter(t => t.ownerId === tileState.ownerId && boardData.find(b => b.id === t.id)?.type === 'railroad').length;
-            return [25, 50, 100, 200][count - 1] || 25;
-          } else if (tile.type === 'utility') {
-            const count = tiles.filter(t => t.ownerId === tileState.ownerId && boardData.find(b => b.id === t.id)?.type === 'utility').length;
-            return count >= 2 ? '10x' : '4x';
-          }
-          return undefined;
-        }}
+        getOwnerColor={getOwnerColor}
+        getCurrentRent={getCurrentRent}
         dice={dice}
         diceRolled={diceRolled}
         isMyTurn={isMyTurn}

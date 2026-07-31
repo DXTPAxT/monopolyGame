@@ -1,4 +1,4 @@
-import { useRef, useMemo, useEffect } from 'react';
+import { useRef, useMemo, useEffect, memo } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Html } from '@react-three/drei';
 import * as THREE from 'three';
@@ -666,7 +666,12 @@ function TileHouses({
 }
 
 // ─── Component: Single 3D Tile ─────────────────────────────────────────────
-function Tile3D({
+// Bọc React.memo: mọi prop dưới đây là giá trị NGUYÊN THUỶ (string/number/
+// boolean/undefined) ngoại trừ `tile`, vốn là phần tử của mảng `boardData`
+// (hằng số module-level truyền từ Board.tsx) nên tham chiếu ổn định suốt
+// đời component — so sánh nông (shallow compare) mặc định của memo là đủ,
+// không cần comparator tuỳ chỉnh.
+const Tile3D = memo(function Tile3D({
   tile, ownerColor, groupColor, cellColor, isHighlighted, houses, hotel, rentLabel, airportMode,
 }: {
   tile: TileMetadata; ownerColor?: string; groupColor: string;
@@ -744,7 +749,7 @@ function Tile3D({
       )}
     </group>
   );
-}
+});
 
 // ─── Camera thích ứng: khung dọc thì lùi xa + nghiêng để bàn 11 đơn vị vừa bề ngang ───
 function ResponsiveCamera() {
