@@ -2,6 +2,9 @@ import { Dice5, ArrowRight, Skull, RotateCcw, KeyRound, Ticket, Banknote } from 
 import type { PendingPayment, ActionRequired } from '../types/game';
 import { ShortfallWarning } from './hud/ShortfallWarning';
 
+/** Tiền phạt ra tù — khớp với engine/jail.ts phía backend. */
+const JAIL_FINE = 50;
+
 interface CenterStageControlsProps {
   isMyTurn: boolean;
   currentActionRequired: ActionRequired;
@@ -79,9 +82,10 @@ export function CenterStageControls({
           <div className="flex gap-1.5">
             <button
               onClick={() => jailAction('pay')}
-              className="flex-1 flex items-center justify-center gap-1 bg-amber-600/20 text-amber-300 border border-amber-600/30 hover:bg-amber-600/30 font-bold py-2 rounded-xl text-xs transition"
+              disabled={playerMoney < JAIL_FINE}
+              className="flex-1 flex items-center justify-center gap-1 bg-amber-600/20 text-amber-300 border border-amber-600/30 hover:bg-amber-600/30 disabled:bg-slate-800 disabled:text-slate-600 disabled:border-slate-700 disabled:cursor-not-allowed font-bold py-2 rounded-xl text-xs transition"
             >
-              <KeyRound size={13} aria-hidden="true" /> Trả $50
+              <KeyRound size={13} aria-hidden="true" /> Trả ${JAIL_FINE}
             </button>
             {hasJailCard && (
               <button
@@ -92,6 +96,7 @@ export function CenterStageControls({
               </button>
             )}
           </div>
+          <ShortfallWarning need={JAIL_FINE} have={playerMoney} label="để nộp phạt" />
           <p className="text-[10px] text-slate-500 text-center">…hoặc đổ xúc xắc thử ra đôi</p>
         </div>
       )}
