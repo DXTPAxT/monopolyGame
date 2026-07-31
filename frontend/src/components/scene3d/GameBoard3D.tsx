@@ -141,6 +141,7 @@ function makeTileTexture(
   groupColor: string,
   _cellColor: string,
   ownerColor?: string,
+  rentLabel?: number | string,
 ): THREE.CanvasTexture {
   const PX_W = Math.round(w * PX_SCALE);
   const PX_H = Math.round(h * PX_SCALE);
@@ -217,11 +218,12 @@ function makeTileTexture(
     ctx.fillText(lines[i], PX_W / 2, startY + i * lineHeight);
   }
 
-  // ─── Price (bottom area, bigger) ───
-  if (tile.price && tile.type !== 'tax') {
+  // ─── Tiền MẤT khi đáp vào ô (không phải giá mua) ───
+  // Chưa ai mua → không vẽ số nào. Có chủ rồi mới hiện tiền thuê.
+  if (rentLabel !== undefined && tile.type !== 'tax') {
     ctx.font = `bold 42px "Inter", "Segoe UI", Arial, sans-serif`;
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText(`$${tile.price}`, PX_W / 2, PX_H * 0.86);
+    ctx.fillStyle = '#fca5a5';
+    ctx.fillText(`Thuê $${rentLabel}`, PX_W / 2, PX_H * 0.86);
   }
 
   // ─── Special tile icons ───
@@ -603,18 +605,24 @@ function TileHouses({
 
 // ─── Component: Single 3D Tile ─────────────────────────────────────────────
 function Tile3D({
-  tile, ownerColor, groupColor, cellColor, isHighlighted, houses, hotel,
+  tile, ownerColor, groupColor, cellColor, isHighlighted, houses, hotel, rentLabel,
 }: {
   tile: TileMetadata; ownerColor?: string; groupColor: string;
   cellColor: string; isHighlighted: boolean; houses: number; hotel: boolean;
+  rentLabel?: number | string;
 }) {
   const [cx, , cz] = get3DCoordinate(tile.id);
   const { w, l } = getTileDimensions(tile.id);
 
   const topTexture = useMemo(
-    () => makeTileTexture(tile, w, l, groupColor, cellColor, ownerColor),
-    [tile, w, l, groupColor, cellColor, ownerColor],
+    () => makeTileTexture(tile, w, l, groupColor, cellColor, ownerColor, rentLabel),
+    [tile, w, l, groupColor, cellColor, ownerColor, rentLabel],
   );
+
+  // Giải phóng texture cũ khi nó bị thay (xây thêm nhà → tiền thuê đổi → texture mới)
+  useEffect(() => {
+    return () => { topTexture.dispose(); };
+  }, [topTexture]);
 
   const isProperty = tile.type === 'property' && tile.id % 10 !== 0;
   const sideColor = isProperty ? groupColor : cellColor;
@@ -713,7 +721,7 @@ export function GameBoard3D({
   isGroupMonopoly: _isGroupMonopoly,
   getPlayersOnTile: _getPlayersOnTile,
   getOwnerColor,
-  getCurrentRent: _getCurrentRent,
+  getCurrentRent,
   dice,
   localDiceRolling,
   hudContent,
@@ -806,6 +814,7 @@ export function GameBoard3D({
               isHighlighted={isHighlighted(tile.id)}
               houses={tileState?.houses || 0}
               hotel={!!tileState?.hotel}
+              rentLabel={getCurrentRent(tile)}
             />
           );
         })}
