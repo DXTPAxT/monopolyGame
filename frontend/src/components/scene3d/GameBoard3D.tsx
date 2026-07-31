@@ -139,7 +139,12 @@ const PX_SCALE = 150;
  * Cache lớp nền TĨNH của mỗi ô, dựng lại rất hiếm khi so với texture động.
  * Biến module-level nên sống qua nhiều ván — GameBoard3D dọn nó lúc unmount.
  */
-const staticLayerCache = new Map<string, HTMLCanvasElement>();
+// Khoá theo tileId (không phải theo key đầy đủ) để cache CÓ TRẦN: mỗi ô giữ
+// đúng 1 canvas. Vì ownerColor nằm trong key, nếu đánh khoá bằng key đầy đủ
+// thì mỗi lần ô đổi chủ lại sinh thêm một entry sống mãi — 40 ô × nhiều đời
+// chủ có thể dồn lại hàng chục MB. Một ô chỉ hiển thị một trạng thái tại một
+// thời điểm, nên giữ bản mới nhất là đủ.
+const staticLayerCache = new Map<number, { key: string; canvas: HTMLCanvasElement }>();
 
 /**
  * Vẽ phần TĨNH của ô: nền, viền ô, dải màu nhóm + bóng đổ, viền chủ sở hữu,
@@ -164,8 +169,8 @@ function getStaticLayer(
   airportMode: boolean | undefined,
 ): HTMLCanvasElement {
   const key = `${tile.id}|${PX_W}x${PX_H}|${groupColor}|${ownerColor ?? ''}|${airportMode ? 1 : 0}`;
-  const cached = staticLayerCache.get(key);
-  if (cached) return cached;
+  const cached = staticLayerCache.get(tile.id);
+  if (cached && cached.key === key) return cached.canvas;
 
   const c = document.createElement('canvas');
   c.width = PX_W;
@@ -275,7 +280,8 @@ function getStaticLayer(
     ctx.fillText('🚔 VÀO TÙ!', PX_W / 2, PX_H * 0.72);
   }
 
-  staticLayerCache.set(key, c);
+  // Ghi đè bản cũ của chính ô này — cache luôn ≤ 40 entry.
+  staticLayerCache.set(tile.id, { key, canvas: c });
   return c;
 }
 

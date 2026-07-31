@@ -24,7 +24,7 @@
 |---|---|---|
 | Payload broadcast, ván ~200 lượt | 71.9 KB | < 12 KB |
 | Bundle gzip lần tải đầu | 361 KB | < 180 KB |
-| VRAM texture 40 ô | ~48 MB | < 14 MB |
+| VRAM texture 40 ô | ~19.8 MB | < 6 MB |
 | Frame khi bàn rảnh | 60fps | 30fps |
 | Frame khi tab ẩn | 60fps | 0 |
 
@@ -42,7 +42,7 @@ node frontend/scripts/measure-payload.mjs
 
 **VRAM texture** (tính tay):
 ```
-PX_SCALE^2 × 1.6 × 2.2 × 4 byte × 40 ô
+4 ô góc (1.5×1.5) + 36 ô thường (0.9×1.5), nhân PX_SCALE, ×4 byte
 ```
 
 ## Thứ tự & phân công
@@ -488,7 +488,7 @@ git commit -m "perf: ban 3D bo shadow pass 2048x2048, gioi han dpr 1.5, tat anti
 - [ ] **Step 1: Ghi số đo trước**
 
 ```
-PX_SCALE = 300 → ô thường 480x660 px → 1.21 MB/ô → 40 ô ≈ 48.3 MB VRAM
+PX_SCALE = 300 → ô thường 270x450 px (486 KB), ô góc 450x450 (810 KB) → 40 ô ≈ 19.8 MB VRAM
 ```
 
 - [ ] **Step 2: Đổi hằng số**
@@ -529,7 +529,7 @@ Trong `makeTileTexture`, ngay trước `return tex`, thêm:
 - [ ] **Step 5: Ghi số đo sau**
 
 ```
-PX_SCALE = 150 → ô thường 240x330 px → 0.30 MB/ô → 40 ô ≈ 12.1 MB VRAM
+PX_SCALE = 150 → ô thường 135x225 px (122 KB), ô góc 225x225 (203 KB) → 40 ô ≈ 4.9 MB VRAM
 ```
 
 - [ ] **Step 6: Kiểm tra biên dịch**
@@ -967,7 +967,7 @@ git commit -m "perf: khoi phuc code splitting - tach three-vendor va lazy-load b
 |---|---|---|---|---|
 | Payload broadcast (ván dài) | 71.9 KB | ? | < 12 KB | |
 | Bundle gzip lần tải đầu | 361 KB | ? | < 180 KB | |
-| VRAM texture 40 ô | 48.3 MB | ? | < 14 MB | |
+| VRAM texture 40 ô | 19.8 MB | ? | < 6 MB | |
 | Frame khi bàn rảnh | 60fps | ? | 30fps | |
 | Frame khi tab ẩn | 60fps | ? | 0 | |
 

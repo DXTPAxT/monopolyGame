@@ -37,9 +37,11 @@ dist/assets/index-*.js   1,322 kB  │ gzip: 361 kB   ← MỘT chunk duy nhất
 
 Không còn `lazy()`, không `Suspense`, `vite.config.ts` không có `manualChunks`. **Gzip phình 3.5× so với mức từng ghi nhận.**
 
-**F2 — Texture ô cờ ngốn ~48 MB VRAM.**
+**F2 — Texture ô cờ ngốn ~19.8 MB VRAM.**
 
-`PX_SCALE = 300` → ô thường 480×660 px × 4 byte = **1.21 MB/ô**, 40 ô = **~48 MB**. Chỉ để vẽ tên ô và tiền thuê. Tệ hơn: từ đợt 2026-07-31, `rentLabel` nằm trong dep của `useMemo` → **mỗi lần xây nhà là tạo lại + upload 1.21 MB** cho ô đó.
+`PX_SCALE = 300` → ô thường (0.9×1.5 đơn vị) = 270×450 px × 4 byte = **486 KB/ô**; ô góc (1.5×1.5) = 450×450 px = **810 KB/ô**. Tổng 4 góc + 36 ô thường = **~19.8 MB**. Chỉ để vẽ tên ô và tiền thuê.
+
+Tệ hơn: từ đợt 2026-07-31, `rentLabel` nằm trong dep của `useMemo` → **mỗi lần xây nhà là dựng lại + upload gần 500 KB** cho ô đó.
 
 **F3 — Không giới hạn `dpr`.**
 
@@ -85,7 +87,7 @@ Kèm theo: server cắt `logs` ở **500 dòng** để chống rò bộ nhớ �
 
 ### F2 — Giảm texture
 
-- `PX_SCALE` 300 → **150**. VRAM 48 MB → **~12 MB** (giảm 4×).
+- `PX_SCALE` 300 → **150**. VRAM ~19.8 MB → **~4.9 MB** (giảm 4×).
 - Bổ sung `tex.generateMipmaps = false` cho rõ ràng (minFilter đang là `LinearFilter` nên vốn đã không sinh mipmap).
 - **Tách texture tĩnh khỏi texture động:** phần nền + tên ô không đổi suốt ván; chỉ tiền thuê là đổi. Cache texture nền theo `tileId` và chỉ vẽ lại lớp tiền thuê — tránh dựng lại toàn bộ canvas mỗi lần xây nhà.
 
@@ -123,7 +125,7 @@ Kèm theo: server cắt `logs` ở **500 dòng** để chống rò bộ nhớ �
 |---|---|---|
 | Payload broadcast (ván dài) | 71.9 KB | < 12 KB |
 | Bundle gzip lần tải đầu | 361 KB | < 180 KB |
-| VRAM texture ô | ~48 MB | < 14 MB |
+| VRAM texture ô | ~19.8 MB | < 6 MB |
 | Frame khi bàn rảnh | 60fps | 30fps |
 | Frame khi tab ẩn | 60fps | 0 |
 
