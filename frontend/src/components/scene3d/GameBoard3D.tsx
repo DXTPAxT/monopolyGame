@@ -132,8 +132,8 @@ const getTokenOffset = (playerIndex: number, totalPlayers: number): [number, num
 };
 
 // ─── HIGH-RES CanvasTexture for Tile Label ──────────────────────────────────
-// Resolution: 300 px per world unit for extremely sharp text
-const PX_SCALE = 300;
+// Resolution: 150 px per world unit (reduced from 300 for 4x VRAM savings)
+const PX_SCALE = 150;
 
 function makeTileTexture(
   tile: TileMetadata,
@@ -161,7 +161,7 @@ function makeTileTexture(
 
   // ─── Thin border between tiles ───
   ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 1.5;
   ctx.strokeRect(1, 1, PX_W - 2, PX_H - 2);
 
   // ─── Group color strip (22% of tile height for properties to give text more space) ───
@@ -180,12 +180,12 @@ function makeTileTexture(
   // ─── Owner indicator (thick bright border) ───
   if (ownerColor) {
     ctx.strokeStyle = ownerColor;
-    ctx.lineWidth = 20;
-    ctx.strokeRect(10, 10, PX_W - 20, PX_H - 20);
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, PX_W - 10, PX_H - 10);
   }
 
-  // ─── Tile Name (DOUBLE font sizes for readability) ───
-  const fontSize = isCorner ? 68 : 56;
+  // ─── Tile Name ───
+  const fontSize = isCorner ? 34 : 28;
   ctx.font = `bold ${fontSize}px "Inter", "Segoe UI", Arial, sans-serif`;
   ctx.fillStyle = '#f1f5f9';
   ctx.textAlign = 'center';
@@ -199,7 +199,7 @@ function makeTileTexture(
   // "Bãi Đỗ Xe" thì người chơi không biết đáp vào đó được bay đi đâu cả.
   const displayName = tile.id === 20 && airportMode ? 'Sân Bay' : tile.name;
   const words = displayName.split(' ');
-  const maxW = PX_W - 20;
+  const maxW = PX_W - 10;
   const lines: string[] = [];
   let currentLine = '';
   for (const word of words) {
@@ -213,12 +213,12 @@ function makeTileTexture(
   }
   if (currentLine) lines.push(currentLine);
 
-  const lineHeight = fontSize + 8;
+  const lineHeight = fontSize + 4;
   const startY = textStartY - ((lines.length - 1) * lineHeight) / 2;
   for (let i = 0; i < lines.length; i++) {
     // Text shadow for contrast
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillText(lines[i], PX_W / 2 + 2, startY + i * lineHeight + 2);
+    ctx.fillText(lines[i], PX_W / 2 + 1, startY + i * lineHeight + 1);
     ctx.fillStyle = '#f1f5f9';
     ctx.fillText(lines[i], PX_W / 2, startY + i * lineHeight);
   }
@@ -226,38 +226,38 @@ function makeTileTexture(
   // ─── Tiền MẤT khi đáp vào ô (không phải giá mua) ───
   // Chưa ai mua → không vẽ số nào. Có chủ rồi mới hiện tiền thuê.
   if (rentLabel !== undefined && tile.type !== 'tax') {
-    ctx.font = `bold 42px "Inter", "Segoe UI", Arial, sans-serif`;
+    ctx.font = `bold 21px "Inter", "Segoe UI", Arial, sans-serif`;
     ctx.fillStyle = '#fca5a5';
     ctx.fillText(rentLabelText(rentLabel), PX_W / 2, PX_H * 0.86);
   }
 
   // ─── Special tile icons ───
   if (tile.type === 'go') {
-    ctx.font = 'bold 92px Arial';
+    ctx.font = 'bold 46px Arial';
     ctx.fillStyle = '#4ade80';
     ctx.fillText('→ GO', PX_W / 2, PX_H * 0.75);
   } else if (tile.type === 'tax') {
-    ctx.font = 'bold 56px Arial';
+    ctx.font = 'bold 28px Arial';
     ctx.fillStyle = '#fb7185';
     ctx.fillText(`💰 $${tile.price}`, PX_W / 2, PX_H * 0.75);
   } else if (tile.type === 'chance') {
-    ctx.font = 'bold 96px Arial';
+    ctx.font = 'bold 48px Arial';
     ctx.fillStyle = '#fbbf24';
     ctx.fillText('❓', PX_W / 2, PX_H * 0.72);
   } else if (tile.type === 'community_chest') {
-    ctx.font = 'bold 86px Arial';
+    ctx.font = 'bold 43px Arial';
     ctx.fillStyle = '#34d399';
     ctx.fillText('🎁', PX_W / 2, PX_H * 0.72);
   } else if (tile.id === 10) {
-    ctx.font = 'bold 56px Arial';
+    ctx.font = 'bold 28px Arial';
     ctx.fillStyle = '#fb7185';
     ctx.fillText('🔒 NHÀ TÙ', PX_W / 2, PX_H * 0.72);
   } else if (tile.id === 20) {
-    ctx.font = 'bold 56px Arial';
+    ctx.font = 'bold 28px Arial';
     ctx.fillStyle = airportMode ? '#38bdf8' : '#94a3b8';
     ctx.fillText(airportMode ? '✈️ BAY $100' : '🅿️ NGHỈ', PX_W / 2, PX_H * 0.72);
   } else if (tile.id === 30) {
-    ctx.font = 'bold 56px Arial';
+    ctx.font = 'bold 28px Arial';
     ctx.fillStyle = '#fb7185';
     ctx.fillText('🚔 VÀO TÙ!', PX_W / 2, PX_H * 0.72);
   }
@@ -266,6 +266,7 @@ function makeTileTexture(
   tex.minFilter = THREE.LinearFilter;
   tex.magFilter = THREE.LinearFilter;
   tex.anisotropy = 4;
+  tex.generateMipmaps = false;
   return tex;
 }
 
