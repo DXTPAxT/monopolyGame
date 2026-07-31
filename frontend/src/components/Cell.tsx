@@ -3,6 +3,7 @@ import type { TileMetadata, TileState, Player } from '../types/game';
 import type { CSSProperties } from 'react';
 import { tokenEmoji } from '../data/skins';
 import { getBoardTheme, type BoardTheme } from '../data/boardThemes';
+import { rentLabel } from '../utils/format';
 
 interface CellProps {
   tile: TileMetadata;
@@ -316,7 +317,7 @@ export function Cell({ tile, tileState, playersOnTile, activePlayerId, onBuildHo
           {/* Giá hiện ngay dưới icon cho các ô đặc biệt (railroad/utility/tax) — ẩn giá khi chưa có người sở hữu, hiện tiền thuê khi đã được mua */}
           {tile.type !== 'property' && !isCorner && tileState.ownerId && currentRent !== undefined && (
             <span className="text-[8.5px] font-black text-rose-400 bg-rose-950/60 px-1 rounded border border-rose-900/40 tracking-tight font-sans leading-none shadow-sm">
-              Thuê: ${currentRent}
+              {rentLabel(currentRent)}
             </span>
           )}
 
@@ -339,7 +340,7 @@ export function Cell({ tile, tileState, playersOnTile, activePlayerId, onBuildHo
         {!isCorner && tile.type === 'property' && tileState.ownerId && currentRent !== undefined && (
           <div className="flex items-center justify-center w-full mt-0.5">
             <span className="text-[9.5px] md:text-[10.5px] font-black text-rose-400 bg-rose-950/60 px-1.5 py-0.5 rounded border border-rose-900/40 tracking-tight font-sans stand-up-detail shadow-md">
-              Thuê: ${currentRent}
+              {rentLabel(currentRent)}
             </span>
           </div>
         )}

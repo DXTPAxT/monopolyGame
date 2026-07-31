@@ -7,6 +7,7 @@ import { DieMesh, getSkinColors } from './Dice3D';
 import type { GameState, Player, TileMetadata } from '../../types/game';
 import { getBoardTheme } from '../../data/boardThemes';
 import { ThemeCenterDecoration } from './ThemeCenterDecoration';
+import { rentLabel as rentLabelText } from '../../utils/format';
 
 // ─── Props ──────────────────────────────────────────────────────────────────
 interface GameBoard3DProps {
@@ -223,7 +224,7 @@ function makeTileTexture(
   if (rentLabel !== undefined && tile.type !== 'tax') {
     ctx.font = `bold 42px "Inter", "Segoe UI", Arial, sans-serif`;
     ctx.fillStyle = '#fca5a5';
-    ctx.fillText(`Thuê $${rentLabel}`, PX_W / 2, PX_H * 0.86);
+    ctx.fillText(rentLabelText(rentLabel), PX_W / 2, PX_H * 0.86);
   }
 
   // ─── Special tile icons ───
