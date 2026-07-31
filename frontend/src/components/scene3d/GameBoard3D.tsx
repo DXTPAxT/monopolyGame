@@ -143,6 +143,7 @@ function makeTileTexture(
   _cellColor: string,
   ownerColor?: string,
   rentLabel?: number | string,
+  airportMode?: boolean,
 ): THREE.CanvasTexture {
   const PX_W = Math.round(w * PX_SCALE);
   const PX_H = Math.round(h * PX_SCALE);
@@ -194,7 +195,10 @@ function makeTileTexture(
   const textStartY = isProperty && !isCorner ? PX_H * 0.52 : PX_H * 0.42;
 
   // Word wrap
-  const words = tile.name.split(' ');
+  // Ô 20 đổi hẳn danh tính khi bật luật Ô Máy Bay — nếu vẫn để tên
+  // "Bãi Đỗ Xe" thì người chơi không biết đáp vào đó được bay đi đâu cả.
+  const displayName = tile.id === 20 && airportMode ? 'Sân Bay' : tile.name;
+  const words = displayName.split(' ');
   const maxW = PX_W - 20;
   const lines: string[] = [];
   let currentLine = '';
@@ -250,8 +254,8 @@ function makeTileTexture(
     ctx.fillText('🔒 NHÀ TÙ', PX_W / 2, PX_H * 0.72);
   } else if (tile.id === 20) {
     ctx.font = 'bold 56px Arial';
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText('🅿️ NGHỈ', PX_W / 2, PX_H * 0.72);
+    ctx.fillStyle = airportMode ? '#38bdf8' : '#94a3b8';
+    ctx.fillText(airportMode ? '✈️ BAY $100' : '🅿️ NGHỈ', PX_W / 2, PX_H * 0.72);
   } else if (tile.id === 30) {
     ctx.font = 'bold 56px Arial';
     ctx.fillStyle = '#fb7185';
@@ -606,18 +610,19 @@ function TileHouses({
 
 // ─── Component: Single 3D Tile ─────────────────────────────────────────────
 function Tile3D({
-  tile, ownerColor, groupColor, cellColor, isHighlighted, houses, hotel, rentLabel,
+  tile, ownerColor, groupColor, cellColor, isHighlighted, houses, hotel, rentLabel, airportMode,
 }: {
   tile: TileMetadata; ownerColor?: string; groupColor: string;
   cellColor: string; isHighlighted: boolean; houses: number; hotel: boolean;
   rentLabel?: number | string;
+  airportMode?: boolean;
 }) {
   const [cx, , cz] = get3DCoordinate(tile.id);
   const { w, l } = getTileDimensions(tile.id);
 
   const topTexture = useMemo(
-    () => makeTileTexture(tile, w, l, groupColor, cellColor, ownerColor, rentLabel),
-    [tile, w, l, groupColor, cellColor, ownerColor, rentLabel],
+    () => makeTileTexture(tile, w, l, groupColor, cellColor, ownerColor, rentLabel, airportMode),
+    [tile, w, l, groupColor, cellColor, ownerColor, rentLabel, airportMode],
   );
 
   // Giải phóng texture cũ khi nó bị thay (xây thêm nhà → tiền thuê đổi → texture mới)
@@ -816,6 +821,7 @@ export function GameBoard3D({
               houses={tileState?.houses || 0}
               hotel={!!tileState?.hotel}
               rentLabel={getCurrentRent(tile)}
+              airportMode={gameState.settings?.houseRules?.airportMode}
             />
           );
         })}

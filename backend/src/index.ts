@@ -581,6 +581,12 @@ io.on('connection', (socket) => {
         };
       }
     }
+    // Bất biến: Ô Máy Bay và hũ Bãi Đỗ Xe dùng chung ô 20. Bật sân bay thì hũ
+    // PHẢI tắt, nếu không tiền thuế cứ dồn vào hũ mà không ai thu được nữa
+    // (preset "chaos" ở trên bật hũ vô điều kiện nên phải chặn ở đây, sau preset).
+    if (room.settings.houseRules.airportMode) {
+      room.settings.houseRules.freeParkingJackpot = false;
+    }
     io.to(roomCode.toUpperCase()).emit('room_state_update', {
       players: room.players, hostId: room.hostId, gameStarted: room.gameStarted, settings: room.settings,
     });
