@@ -1,8 +1,7 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from 'react';
 import { CenterStageControls } from './CenterStageControls';
 import { BuildModal } from './modals/BuildModal';
 import { AirportModal } from './modals/AirportModal';
-import { GameBoard3D } from './scene3d/GameBoard3D';
 import { useViewport } from '../hooks/useViewport';
 import { BottomSheet } from './mobile/BottomSheet';
 import { ShortfallWarning } from './hud/ShortfallWarning';
@@ -22,6 +21,14 @@ import {
 import { Coins, Lock, Skull, ShieldAlert, HelpCircle, Gift, ArrowRight, FileText } from 'lucide-react';
 
 const boardData = boardDataRaw as TileMetadata[];
+
+// Lazy-load bàn 3D: three.js + @react-three/fiber/drei chỉ cần thiết từ lúc
+// vào bàn chơi thật, còn lobby/màn xếp lượt không đụng tới three.js.
+// GameBoard3D là NAMED export (không phải default) — bắt buộc .then() để
+// map sang shape { default } mà React.lazy() yêu cầu.
+const GameBoard3D = lazy(() =>
+  import('./scene3d/GameBoard3D').then((m) => ({ default: m.GameBoard3D })),
+);
 
 interface BoardProps {
   gameState: GameState;
@@ -859,27 +866,35 @@ export function Board({
 
   return (
     <div ref={containerRef} className="w-full h-full overflow-hidden relative select-none">
-      <GameBoard3D
-        gameState={gameState}
-        playerId={playerId}
-        activePlayer={activePlayer}
-        buildHouse={buildHouse}
-        visualPositions={visualPositions}
-        boardData={boardData}
-        isHighlighted={isHighlighted}
-        isGroupMonopoly={isGroupMonopoly}
-        getPlayersOnTile={getPlayersOnTile}
-        getOwnerColor={getOwnerColor}
-        getCurrentRent={getCurrentRent}
-        dice={dice}
-        diceRolled={diceRolled}
-        isMyTurn={isMyTurn}
-        localDiceRolling={localDiceRolling}
-        diceRevealActive={diceRevealActive}
-        isAnimationDone={isAnimationDone}
-        winnerId={winnerId}
-        hudContent={isMobile ? null : hudContent}
-      />
+      <Suspense
+        fallback={
+          <div className="w-full h-full flex items-center justify-center text-slate-500 text-sm font-bold">
+            Đang tải bàn cờ...
+          </div>
+        }
+      >
+        <GameBoard3D
+          gameState={gameState}
+          playerId={playerId}
+          activePlayer={activePlayer}
+          buildHouse={buildHouse}
+          visualPositions={visualPositions}
+          boardData={boardData}
+          isHighlighted={isHighlighted}
+          isGroupMonopoly={isGroupMonopoly}
+          getPlayersOnTile={getPlayersOnTile}
+          getOwnerColor={getOwnerColor}
+          getCurrentRent={getCurrentRent}
+          dice={dice}
+          diceRolled={diceRolled}
+          isMyTurn={isMyTurn}
+          localDiceRolling={localDiceRolling}
+          diceRevealActive={diceRevealActive}
+          isAnimationDone={isAnimationDone}
+          winnerId={winnerId}
+          hudContent={isMobile ? null : hudContent}
+        />
+      </Suspense>
       {isMobile && renderMobileHud()}
     </div>
   );
