@@ -1,7 +1,7 @@
 # TIẾP NỐI DỰ ÁN — Cờ Tỷ Phú 3D (Handoff)
 
 > **Đọc file này đầu tiên khi mở session mới để tiếp tục.**
-> Cập nhật: 2026-07-31.
+> Cập nhật: 2026-08-01.
 
 ## Cách tiếp tục ở session mới
 Mở Claude Code trong thư mục dự án và nói đại ý:
@@ -45,7 +45,7 @@ Trong đó [X] là mục bạn muốn làm tiếp (xem "VIỆC TIẾP THEO" bên
 - **Quân cờ & nhà 3D-CSS** (`Cell.tsx`): quân = emoji theo skin (nổi 3D), nhà = khối 3D xếp 1–4 + khách sạn (khối đỏ) đúng mô hình `houses`/`hotel`; nút xây theo luật mới (≤ khách sạn, không khi cầm cố). **Bàn cố ý để PHẲNG** (dev trước đã bỏ nghiêng để dễ đọc — giữ vậy).
 
 ## ĐÃ XONG THÊM (2026-06-23, đợt "làm nốt")
-- **Polish**: `Dice3D` lazy-load (main bundle ~347KB gzip 102KB, Dice3D tách chunk riêng), **WinnerModal** (màn thắng + BXH net worth), **nút tắt/bật âm thanh** (lưu localStorage, `utils/sound.ts`), **board theme** đổi nền theo `boardSkin` (neon/classic/tet) ở `App.tsx`.
+- **Polish**: `Dice3D` lazy-load (main bundle ~347KB gzip 102KB, Dice3D tách chunk riêng — **LƯU Ý: phần tách chunk này về sau bị gỡ mất, đã khôi phục ngày 2026-08-01**), **WinnerModal** (màn thắng + BXH net worth), **nút tắt/bật âm thanh** (lưu localStorage, `utils/sound.ts`), **board theme** đổi nền theo `boardSkin` (neon/classic/tet) ở `App.tsx`.
 - **Auto turn-timer (server)**: `armTurnTimer` trong `index.ts` — hết giờ tự tung + kết thúc lượt (nếu trạng thái đơn giản), bỏ qua trạng thái phức tạp; arm khi `start_game`/`end_turn`/auto-fire.
 - **Reconnect**: `relinkPlayer` (gameManager) cập nhật mọi tham chiếu id (players/tiles/payment); handler `rejoin` + grace 60s khi disconnect (không phá sản ngay); FE tự `rejoin` bằng token localStorage khi `connect`; nút "Thoát" xoá token.
 - Đã verify: BE `tsc` + **175 test** + boot OK; FE `tsc -b` + `vite build` exit 0.
@@ -84,6 +84,28 @@ Backend **191 test xanh**, tsc sạch, boot OK. FE `tsc -b` + `vite build` exit 
 - **✨ Ô Máy Bay (ô 20):** house rule `airportMode` **mặc định BẬT**. Engine `engine/airport.ts` (`airportTargets`, `flyTo`), facade `takeFlight`/`skipFlight`, socket `take_flight`/`skip_flight`, `AirportModal.tsx`. Vé **$100 một mức**, đích = đất trống hoặc đất của mình (property/railroad/utility), **không cộng thưởng GO**, tới nơi xử lý như đáp thường. Xung đột hũ jackpot chặn ở **2 tầng**: khoá toggle lobby + ép bất biến sau khi áp preset (preset `chaos` bật hũ vô điều kiện nên khoá UI là chưa đủ). Ô 20 hiện "Sân Bay / ✈️ BAY $100" khi bật.
 - `docs/RULES.md` cập nhật §3.0 (xếp lượt), §5.9 (ô 20), §7.4 (kho 64/24), §11 (toggle mới).
 - ⚠️ Phát hiện `InteractiveModal.tsx` và `Cell.tsx` là **code chết** (không ai import) — chỉ bàn 3D thật sự chạy. Chưa xoá.
+
+## ĐÃ XONG THÊM (2026-08-01, đợt "tối ưu hiệu năng")
+Spec: `docs/superpowers/specs/2026-08-01-performance-design.md`
+Plan: `docs/superpowers/plans/2026-08-01-performance.md`
+Backend **193 test xanh**, tsc sạch, boot OK. FE `tsc -b` + `vite build` exit 0, **56 test xanh**.
+
+**Số đo thật (trước → sau):**
+
+| Chỉ số | Trước | Sau | |
+|---|---|---|---|
+| Payload broadcast (ván ~200 lượt) | 71.9 KB | **4.1 KB** | ✅ |
+| Bundle JS gzip lần tải đầu | 361 KB | **104.85 KB** | ✅ |
+| VRAM texture 40 ô | 19.8 MB | **4.9 MB** | ✅ |
+| Frame khi rảnh / ẩn tab | 60 / 60 fps | *chưa đo được* | ⚠️ |
+
+- **B1 — `logs` phình vô hạn, gửi lại toàn bộ sau mọi hành động** (chiếm 87% payload). Nay `broadcastState` chỉ gửi phần log MỚI kèm `logsFrom` (chỉ số tuyệt đối); FE nối qua hàm thuần `utils/mergeLogs.ts` (7 test). Server cắt trần `LOG_CAP = 500` qua `utils/helpers.ts:pushLog`. **Cạm bẫy:** `game_started` là broadcast → đẩy `logCursor`; `rejoin` là **unicast** → tuyệt đối KHÔNG đẩy, nếu không mọi client khác mất vĩnh viễn đoạn log đó.
+- **F1 — code splitting đã biến mất (hồi quy).** Không còn `lazy()`/`Suspense`/`manualChunks` nào; bundle phình 3.5× so với mức PROGRESS từng ghi. Nay `GameBoard3D` lazy-load, bàn 3D tách chunk riêng 256 KB gzip chỉ tải khi vào bàn. **`manualChunks` KHÔNG dùng được** — thử 3 biến thể, Rollup đều gộp react vào chung `three-vendor` rồi Vite chèn `modulepreload`, tải ngầm 247–307 KB ngay khi mở trang.
+- **F2 — texture ô ngốn 19.8 MB VRAM** (`PX_SCALE = 300`). Nay 150 + cỡ chữ chia đôi tương ứng + `generateMipmaps = false` → 4.9 MB. Thêm cache lớp nền TĨNH (`getStaticLayer`) khoá theo `tileId` (≤ 40 entry, có trần) — xây nhà chỉ vẽ lại lớp tiền thuê thay vì dựng lại cả canvas.
+- **F3/F4 — Canvas** thêm `dpr={[1, 1.5]}` (mobile hay có devicePixelRatio 3 = 9× pixel), `shadows={false}` (shadow map 2048² vốn tính lại mỗi frame), `antialias: false`; xoá 13 chỗ `castShadow`/`receiveShadow`.
+- **F5 — bàn 3D render 60fps vĩnh viễn.** `frameloop="demand"` + `FrameGovernor` tự `invalidate()`: 60fps khi `!isAnimationDone`, 30fps khi rảnh, dừng hẳn khi `document.hidden`. **KHÔNG dùng được `frameloop="demand"` trần trụi** vì quân cờ có animation nhấp nhô vĩnh viễn (`Math.sin(time)`) — áp vào là quân đứng hình. `OrbitControls` của drei v10 đã tự `invalidate()` nên không cần wiring thêm.
+- **F6 — memo hoá:** `Tile3D` bọc `React.memo` (mọi prop là primitive hoặc tham chiếu ổn định); `Board.tsx` thêm `ownedCounts` map dựng 1 lần thay `.filter()` quét lại 40 ô cho từng ô nhà ga/tiện ích, + 5 `useCallback`.
+- ⚠️ **CHƯA xác nhận trực quan:** không agent nào mở được trình duyệt. Toàn bộ phần render (F5 đặc biệt) mới chỉ qua đọc code + biên dịch. Cần chạy `npm run dev` kiểm: quân cờ còn nhấp nhô không, kéo camera mượt không, chuyển tab quay lại có vẽ ngay không, lazy-load bàn 3D có trắng màn không. Hỏng F5 thì `git revert 8ebbc27` gỡ riêng được.
 
 ## VIỆC TIẾP THEO (ưu tiên)
 1. **Kiểm thử multiplayer thật (việc chính còn lại)**: mở 2 tab, chạy toàn bộ luồng mới — xây nhà (lần 1→4 nhà, lần 2→KS), cầm cố, ra tù, phá sản gom tiền, doubles, **reconnect** (đóng tab rồi mở lại trong 60s), **turn-timer** (bật mode Nhanh), **thắng nhanh (3 nhóm màu / trọn 1 cạnh / cả 4 nhà ga)**. Sửa bug phát sinh.

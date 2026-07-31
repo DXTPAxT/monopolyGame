@@ -965,11 +965,19 @@ git commit -m "perf: khoi phuc code splitting - tach three-vendor va lazy-load b
 
 | Chỉ số | Trước | Sau | Mục tiêu | Đạt? |
 |---|---|---|---|---|
-| Payload broadcast (ván dài) | 71.9 KB | ? | < 12 KB | |
-| Bundle gzip lần tải đầu | 361 KB | ? | < 180 KB | |
-| VRAM texture 40 ô | 19.8 MB | ? | < 6 MB | |
-| Frame khi bàn rảnh | 60fps | ? | 30fps | |
-| Frame khi tab ẩn | 60fps | ? | 0 | |
+| Payload broadcast (ván dài) | 71.9 KB | **4.1 KB** | < 12 KB | ✅ |
+| Bundle gzip lần tải đầu (JS) | 361 KB | **104.85 KB** | < 180 KB | ✅ |
+| VRAM texture 40 ô | 19.8 MB | **4.9 MB** | < 6 MB | ✅ |
+| Frame khi bàn rảnh | 60fps | *chưa đo được* | 30fps | ⚠️ |
+| Frame khi tab ẩn | 60fps | *chưa đo được* | 0 | ⚠️ |
+
+> **Hai dòng cuối chưa được xác nhận.** Không agent nào mở được trình duyệt, nên `FrameGovernor` (Task 6) mới chỉ qua đọc code + biên dịch, **không có bằng chứng runtime**. Phải chạy `npm run dev` và nhìn tận mắt: quân cờ còn nhấp nhô không, kéo camera có mượt không, chuyển tab rồi quay lại có vẽ lại ngay không. Nếu hỏng, `git revert 8ebbc27` là gỡ riêng Task 6, 7 task còn lại không phụ thuộc vào nó.
+
+### Ghi chú lệch plan (có bằng chứng)
+
+- **`manualChunks` trong Task 8 là sai** — đã thử 3 biến thể, lần nào Rollup cũng gộp `react`/`react-dom` vào chung `three-vendor`, khiến Vite chèn `modulepreload` và tải 247–307 KB gzip **ngay khi mở trang**, phá đúng mục đích tách chunk. Bỏ hẳn `manualChunks`, để Rollup tự cắt theo biên `import()` động mới ra kết quả trên.
+- **`OrbitControls` của drei v10 đã tự gọi `invalidate()`** nội bộ trên mỗi sự kiện `change` — Task 6 Step 3 trong plan là thừa, không cần wiring gì thêm.
+- **Công thức VRAM ban đầu trong plan sai** (`1.6 × 2.2` đơn vị/ô). Kích thước thật là 1.5×1.5 (góc) và 0.9×1.5 (thường) → 19.8 MB chứ không phải 48.3 MB. Đã sửa.
 
 - [ ] Kiểm thử tay 2 tab, chạy hết một ván ngắn — **đặc biệt chú ý**: quân cờ còn nhấp nhô không, nhật ký có đủ dòng không, ô cờ có cập nhật đúng khi xây nhà không.
 - [ ] Cập nhật `docs/PROGRESS.md` với số đo thật (và sửa dòng bundle size đang ghi sai).
