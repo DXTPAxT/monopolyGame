@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Coins, Lock, Skull, ShieldAlert, HelpCircle, Gift, X, ArrowRight, FileText } from 'lucide-react';
 import type { GameState, TileMetadata } from '../types/game';
 import boardDataRaw from '../data/board.json';
+import { ShortfallWarning } from './hud/ShortfallWarning';
 
 const boardData = boardDataRaw as TileMetadata[];
 
@@ -209,12 +210,9 @@ export function InteractiveModal({
               const hasEnoughMoney = activePlayer && activePlayer.money >= tilePrice;
               return (
                 <>
-                  {!hasEnoughMoney && (
-                    <div className="text-xs font-bold text-red-400 flex items-center justify-center gap-1 bg-red-950/20 border border-red-500/15 py-1.5 px-3 rounded-xl animate-pulse mt-2 w-full">
-                      <ShieldAlert size={14} className="shrink-0" aria-hidden="true" />
-                      <span>Không đủ tiền mua! (Thiếu ${tilePrice - (activePlayer?.money || 0)})</span>
-                    </div>
-                  )}
+                  <div className="mt-2 w-full">
+                    <ShortfallWarning need={tilePrice} have={activePlayer?.money ?? 0} label="để mua" />
+                  </div>
 
                   <div className="flex flex-col gap-2 w-full mt-2">
                     <button

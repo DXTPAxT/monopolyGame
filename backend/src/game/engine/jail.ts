@@ -1,6 +1,7 @@
 import { GameState, Player } from '../types';
 import { JAIL_TILE } from '../board';
 import { moveBy } from './movement';
+import { pushLog } from '../../utils/helpers';
 
 // Send player straight to jail: position=10 (JAIL_TILE), inJail=true, jailTurns=0. No GO salary.
 export function goToJail(state: GameState, player: Player): { events: string[] } {
@@ -9,7 +10,7 @@ export function goToJail(state: GameState, player: Player): { events: string[] }
   player.jailTurns = 0;
 
   const events: string[] = [`${player.name} bị đưa vào tù!`];
-  state.logs.push(...events);
+  events.forEach((e) => pushLog(state, e));
 
   return { events };
 }
@@ -34,7 +35,7 @@ export function jailAction(state: GameState, action: 'pay' | 'use_card' | 'roll'
     player.inJail = false;
     player.jailTurns = 0;
     events.push(`${player.name} trả $50 để ra tù.`);
-    state.logs.push(...events);
+    events.forEach((e) => pushLog(state, e));
     return { ok: true, events, freed: true };
   }
 
@@ -46,7 +47,7 @@ export function jailAction(state: GameState, action: 'pay' | 'use_card' | 'roll'
     player.inJail = false;
     player.jailTurns = 0;
     events.push(`${player.name} dùng thẻ Ra Tù Miễn Phí.`);
-    state.logs.push(...events);
+    events.forEach((e) => pushLog(state, e));
     return { ok: true, events, freed: true };
   }
 
@@ -62,7 +63,7 @@ export function jailAction(state: GameState, action: 'pay' | 'use_card' | 'roll'
     events.push(`${player.name} tung đôi [${d1},${d2}] và ra tù!`);
     const moveResult = moveBy(state, player, sum);
     events.push(...moveResult.events);
-    state.logs.push(...events);
+    events.forEach((e) => pushLog(state, e));
     return { ok: true, events, freed: true };
   }
 
@@ -71,7 +72,7 @@ export function jailAction(state: GameState, action: 'pay' | 'use_card' | 'roll'
 
   if (player.jailTurns < 3) {
     events.push(`${player.name} tung [${d1},${d2}] không phải đôi, ở lại tù (lượt ${player.jailTurns}/3).`);
-    state.logs.push(...events);
+    events.forEach((e) => pushLog(state, e));
     return { ok: true, events, freed: false };
   }
 
@@ -83,13 +84,13 @@ export function jailAction(state: GameState, action: 'pay' | 'use_card' | 'roll'
     events.push(`${player.name} hết 3 lượt trong tù, phải trả $50 và ra tù.`);
     const moveResult = moveBy(state, player, sum);
     events.push(...moveResult.events);
-    state.logs.push(...events);
+    events.forEach((e) => pushLog(state, e));
     return { ok: true, events, freed: true };
   }
 
   // Not enough money — must raise funds
   state.currentActionRequired = 'must_raise_funds';
   events.push(`${player.name} hết 3 lượt trong tù nhưng không đủ tiền trả $50, cần bán/cầm cố tài sản.`);
-  state.logs.push(...events);
+  events.forEach((e) => pushLog(state, e));
   return { ok: true, events, freed: false };
 }

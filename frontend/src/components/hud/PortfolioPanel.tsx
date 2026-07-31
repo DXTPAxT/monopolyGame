@@ -3,6 +3,7 @@ import { Briefcase, Home, Banknote, Lock, Unlock, ChevronDown, BadgeDollarSign }
 import type { GameState } from '../../types/game';
 import { netWorth, myProperties, currentRent, getTileMeta } from '../../hooks/useGameSelectors';
 import { formatMoney, buildingLabel } from '../../utils/format';
+import { ShortfallWarning } from './ShortfallWarning';
 
 interface PortfolioPanelProps {
   gameState: GameState;
@@ -85,6 +86,8 @@ export function PortfolioPanel({
             const canMortgage = isMyTurn && !state.mortgaged && state.houses === 0 && !state.hotel && !groupHasBuildings;
             const canUnmortgage = isMyTurn && state.mortgaged;
             const rent = currentRent(gameState, meta.id);
+            // Giá chuộc = ceil(giá đất / 2 * 1.1) — khớp engine/mortgage.ts
+            const unmortgageCost = Math.ceil(((meta.price ?? 0) / 2) * 1.1);
 
             return (
               <div
@@ -137,11 +140,17 @@ export function PortfolioPanel({
                           </button>
                         )}
                         {canUnmortgage && (
-                          <button onClick={() => unmortgageTile(meta.id)}
-                            aria-label={`Chuộc lại ${meta.name}`}
-                            className="flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-lg bg-sky-600/20 text-sky-300 border border-sky-600/30 hover:bg-sky-600/30 transition">
-                            <Unlock size={11} aria-hidden="true" /> Chuộc
-                          </button>
+                          <>
+                            <button onClick={() => unmortgageTile(meta.id)}
+                              disabled={me.money < unmortgageCost}
+                              aria-label={`Chuộc lại ${meta.name} với giá $${unmortgageCost}`}
+                              className="flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-lg bg-sky-600/20 text-sky-300 border border-sky-600/30 hover:bg-sky-600/30 disabled:bg-slate-800 disabled:text-slate-600 disabled:border-slate-700 disabled:cursor-not-allowed transition">
+                              <Unlock size={11} aria-hidden="true" /> Chuộc ${unmortgageCost.toLocaleString()}
+                            </button>
+                            <div className="w-full">
+                              <ShortfallWarning need={unmortgageCost} have={me.money} label="để chuộc" />
+                            </div>
+                          </>
                         )}
                       </>
                     )}

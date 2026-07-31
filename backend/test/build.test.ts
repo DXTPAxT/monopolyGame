@@ -73,16 +73,18 @@ describe('build — luật mới (xây khi đáp xuống ô)', () => {
     const inv = houseInventory(state);
     expect(inv.hotelsUsed).toBe(1);
     expect(inv.housesUsed).toBe(5); // 3 + 2, hotel contributes 0
-    expect(inv.housesLeft).toBe(27);
-    expect(inv.hotelsLeft).toBe(11);
+    expect(inv.housesLeft).toBe(59);   // 64 - 5
+    expect(inv.hotelsLeft).toBe(23);   // 24 - 1
   });
 
   it('fails when housesLeft is 0', () => {
-    // 32 houses used: put 4 houses on 8 separate property tiles
-    const sinks = [34, 31, 32, 37, 39, 26, 27, 29].map((id) => tile(id, 'p1', { houses: 4 }));
+    // 64 nhà đã dùng: 4 nhà trên 16 ô property riêng biệt
+    const sinks = [1, 3, 6, 8, 9, 11, 13, 14, 18, 19, 21, 23, 24, 26, 27, 29]
+      .map((id) => tile(id, 'p1', { houses: 4 }));
     const state = makeState([tile(16, 'p1'), ...sinks], 5000, 16);
     const inv = houseInventory(state);
-    expect(inv.housesUsed).toBe(32);
+    expect(inv.housesUsed).toBe(64);
+    expect(inv.housesLeft).toBe(0);
     expect(buildHouse(state, 16).ok).toBe(false);
   });
 });

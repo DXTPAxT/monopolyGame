@@ -20,24 +20,42 @@ interface GameLobbyProps {
   updateRoomSettings: (settings: Partial<RoomSettings>) => void;
 }
 
-function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+function Toggle({
+  label,
+  hint,
+  checked,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  hint?: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  disabled?: boolean;
+}) {
   return (
-    <button
-      onClick={() => onChange(!checked)}
-      className="flex items-center justify-between w-full text-xs font-semibold text-slate-300 bg-slate-950/50 border border-slate-800 rounded-lg px-2.5 py-2 hover:border-slate-600 transition"
-    >
-      <span>{label}</span>
-      <span className={`w-8 h-4 rounded-full relative transition ${checked ? 'bg-emerald-500' : 'bg-slate-700'}`}>
-        <span className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all ${checked ? 'left-4' : 'left-0.5'}`} />
-      </span>
-    </button>
+    <div>
+      <button
+        onClick={() => !disabled && onChange(!checked)}
+        disabled={disabled}
+        className={`flex items-center justify-between w-full text-xs font-semibold text-slate-300 bg-slate-950/50 border border-slate-800 rounded-lg px-2.5 py-2 transition ${
+          disabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-slate-600'
+        }`}
+      >
+        <span>{label}</span>
+        <span className={`w-8 h-4 rounded-full relative transition ${checked ? 'bg-emerald-500' : 'bg-slate-700'}`}>
+          <span className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all ${checked ? 'left-4' : 'left-0.5'}`} />
+        </span>
+      </button>
+      {hint && <p className="text-[10px] text-slate-500 mt-1 px-0.5">{hint}</p>}
+    </div>
   );
 }
 
 const DEFAULT_SETTINGS: RoomSettings = {
   startingMoney: 2000,
   gameMode: 'classic',
-  houseRules: { freeParkingJackpot: false, doubleGo: false, turnTimerSec: null, allowJailDoublesContinue: false, sellDeedOutright: false },
+  houseRules: { freeParkingJackpot: false, doubleGo: false, turnTimerSec: null, allowJailDoublesContinue: false, sellDeedOutright: false, airportMode: true },
   boardSkin: 'neon',
   diceSkin: 'neon',
 };
@@ -313,8 +331,20 @@ export function GameLobby({
                     </p>
                   )}
                   <Toggle
+                    label="Ô Máy Bay (thay Bãi Đỗ Xe)"
+                    hint="Đáp ô 20 được trả $100 để bay tới đất trống hoặc đất của mình."
+                    checked={settings.houseRules.airportMode}
+                    onChange={(v) => updateRoomSettings({ houseRules: { ...settings.houseRules, airportMode: v } })}
+                  />
+                  <Toggle
                     label="Free Parking jackpot"
                     checked={settings.houseRules.freeParkingJackpot}
+                    disabled={settings.houseRules.airportMode}
+                    hint={
+                      settings.houseRules.airportMode
+                        ? 'Hũ Bãi Đỗ Xe tắt khi bật Ô Máy Bay — cùng một ô nên không thu hũ được.'
+                        : undefined
+                    }
                     onChange={(v) => updateRoomSettings({ houseRules: { ...settings.houseRules, freeParkingJackpot: v } })}
                   />
                   <Toggle

@@ -15,8 +15,8 @@ export const GO_TO_JAIL_TILE = 30;
 export const GO_SALARY = 300;
 
 // Giới hạn kho nhà/khách sạn toàn bàn (RULES §7.4)
-export const HOUSE_TOTAL = 32;
-export const HOTEL_TOTAL = 12;
+export const HOUSE_TOTAL = 64;
+export const HOTEL_TOTAL = 24;
 
 // 8 nhóm màu đất + giá nhà mỗi nhóm (RULES §2)
 export const PROPERTY_GROUPS: GroupId[] = [

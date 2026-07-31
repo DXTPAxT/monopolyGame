@@ -25,3 +25,19 @@ const PLAYER_COLORS = [
 export function getPlayerColor(index: number): string {
   return PLAYER_COLORS[index % PLAYER_COLORS.length];
 }
+
+import { GameState, LOG_CAP } from '../game/types';
+
+/**
+ * Đẩy một dòng log và cắt trần.
+ * Dùng thay cho state.logs.push() trực tiếp để mảng không phình vô hạn.
+ *
+ * Đặt ở helpers.ts (không phải gameEngine.ts) để các module trong engine/
+ * gọi được mà không tạo vòng lặp import — gameEngine.ts đã import chúng rồi.
+ */
+export function pushLog(state: GameState, message: string): void {
+  state.logs.push(message);
+  if (state.logs.length > LOG_CAP) {
+    state.logs.splice(0, state.logs.length - LOG_CAP);
+  }
+}

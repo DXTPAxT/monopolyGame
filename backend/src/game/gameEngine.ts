@@ -7,7 +7,7 @@ import {
   GameState, Player, TileMetadata, TileState, RoomSettings, DEFAULT_ROOM_SETTINGS, PendingLanding,
 } from './types';
 import boardDataRaw from '../data/board.json';
-import { rollDice } from '../utils/helpers';
+import { rollDice, pushLog } from '../utils/helpers';
 import { getTile } from './board';
 import { registerRoll } from './engine/dice';
 import { moveBy } from './engine/movement';
@@ -21,6 +21,8 @@ import { COMMUNITY_CARDS } from './cards/community';
 import { declareBankruptcy as bankruptcyModule, settleDebt as settleDebtModule, liquidatableWorth } from './engine/bankruptcy';
 import { endTurn as endTurnModule } from './engine/turn';
 import { checkInstantWin } from './engine/winConditions';
+import { createTurnOrder } from './engine/turnOrder';
+import { airportTargets, flyTo, AIRPORT_FEE } from './engine/airport';
 
 const boardData = boardDataRaw as TileMetadata[];
 
@@ -66,6 +68,8 @@ export function initializeGame(roomCode: string, players: Player[], settings: Ro
     rolledDoubles: false,
     doublesCount: 0,
     turnDeadline: null,
+    phase: 'turn_order',
+    turnOrder: createTurnOrder(players.map((p) => p.id)),
   };
 }
 
@@ -135,13 +139,13 @@ export function rollDiceAndMove(state: GameState): { state: GameState; event: st
       if (state.currentActionRequired === 'bankruptcy_decision') {
         setDebt(state, player, 50, 'bank', 'jail_fine');
       }
-      state.logs.push(log);
+      pushLog(state, log);
       return { state, event: log };
     }
     // Đã ra tù và jailAction đã di chuyển → giải quyết ô đáp xuống
     state.hasMoved = true;
     announceTileLanding(state, player, getTile(player.position));
-    state.logs.push(log);
+    pushLog(state, log);
     return { state, event: log };
   }
 
@@ -154,7 +158,7 @@ export function rollDiceAndMove(state: GameState): { state: GameState; event: st
     state.currentActionRequired = 'go_to_jail';
     state.activeModal = 'jail';
     state.modalPayload = { tileId: 10 };
-    state.logs.push(log);
+    pushLog(state, log);
     return { state, event: log };
   }
 
@@ -175,7 +179,7 @@ export function rollDiceAndMove(state: GameState): { state: GameState; event: st
   }
   announceTileLanding(state, player, tile);
 
-  state.logs.push(log);
+  pushLog(state, log);
   return { state, event: log };
 }
 
@@ -252,13 +256,21 @@ export function announceTileLanding(
     }
 
     case 'parking': {
+      // House rule airportMode: ô 20 thành sân bay, trả vé để bay tới đất trống / đất của mình.
+      if (state.settings.houseRules.airportMode) {
+        const targets = airportTargets(state, player.id);
+        state.currentActionRequired = 'airport_choice';
+        state.activeModal = 'airport';
+        state.modalPayload = { tileId: tile.id, validTargets: targets, airportFee: AIRPORT_FEE };
+        break;
+      }
       // Hũ jackpot là thưởng thụ động (không cần quyết định) → cộng ngay, không hoãn.
       // Tránh kẹt UI vì 'go_landing' không có modal render ở Board.tsx.
       if (state.settings.houseRules.freeParkingJackpot && state.freeParkingPot > 0) {
         const pot = state.freeParkingPot;
         player.money += pot;
         state.freeParkingPot = 0;
-        state.logs.push(`${player.name} đáp Bãi Đỗ Xe và nhận hũ jackpot $${pot}!`);
+        pushLog(state, `${player.name} đáp Bãi Đỗ Xe và nhận hũ jackpot $${pot}!`);
       }
       clearModals(state);
       break;
@@ -283,7 +295,7 @@ function maybeAutoEndTurn(state: GameState): string | null {
     state.activeModal === 'buy_property';
   if (blockingOrChoice) return null;
   const res = endTurnModule(state);
-  res.events.forEach((e) => state.logs.push(e));
+  res.events.forEach((e) => pushLog(state, e));
   return res.events[0] ?? null;
 }
 
@@ -303,7 +315,7 @@ export function confirmLanding(state: GameState): { state: GameState; event: str
       const amount = pl.amount ?? 0;
       state.pendingLanding = null;
       if (!owner) { clearModals(state); break; }
-      state.logs.push(`${player.name} phải trả $${amount} tiền thuê cho ${owner.name}.`);
+      pushLog(state, `${player.name} phải trả $${amount} tiền thuê cho ${owner.name}.`);
       if (player.money >= amount) {
         player.money -= amount;
         owner.money += amount;
@@ -343,7 +355,7 @@ export function confirmLanding(state: GameState): { state: GameState; event: str
       const beforePos = player.position;
       const cardForEngine = { id: 'pending', text: cardData.text, effect: cardData.effect };
       const { events } = applyCard(state, player, cardForEngine as import('./types').Card);
-      events.forEach((e) => state.logs.push(e));
+      events.forEach((e) => pushLog(state, e));
 
       // Nợ âm tiền sau hiệu ứng (repairs / money / moneyPerPlayer)
       if (player.money < 0) {
@@ -395,7 +407,7 @@ export function buyProperty(state: GameState): { state: GameState; event: string
   tileState.ownerVisits = 1; // lần đáp đầu tiên (mua)
 
   const logMsg = `${player.name} đã mua [${tileMeta.name}] với giá $${price}.`;
-  state.logs.push(logMsg);
+  pushLog(state, logMsg);
 
   // Thắng nhanh: 3 nhóm màu / trọn 1 cạnh / cả 4 nhà ga
   const win = checkInstantWin(state);
@@ -415,13 +427,13 @@ export function buyProperty(state: GameState): { state: GameState; event: string
 
 // ---------- Build (anytime in your turn) ----------
 
-export function buildHouse(state: GameState, tileId: number): { state: GameState; event: string } {
+export function buildHouse(state: GameState, tileId: number): { state: GameState; event: string; ok: boolean } {
   const res = buildHouseModule(state, tileId);
   if (!res.ok) {
-    return { state, event: res.error || 'Không thể xây dựng.' };
+    return { state, event: res.error || 'Không thể xây dựng.', ok: false };
   }
-  res.events.forEach((e) => state.logs.push(e));
-  return { state, event: res.events[0] };
+  res.events.forEach((e) => pushLog(state, e));
+  return { state, event: res.events[0], ok: true };
 }
 
 /** Từ chối mua → ô vẫn thuộc ngân hàng (không còn đấu giá). */
@@ -429,7 +441,7 @@ export function passBuy(state: GameState): { state: GameState; event: string } {
   const player = state.players[state.activePlayerIndex];
   clearModals(state);
   const event = `${player.name} quyết định không mua tài sản.`;
-  state.logs.push(event);
+  pushLog(state, event);
   return { state, event };
 }
 
@@ -437,6 +449,36 @@ export function passBuy(state: GameState): { state: GameState; event: string } {
 export function finishBuild(state: GameState): { state: GameState; event: string } {
   clearModals(state);
   return { state, event: 'Kết thúc xây dựng.' };
+}
+
+// ---------- Ô Máy Bay ----------
+
+/** Trả vé và bay tới `tileId`, rồi xử lý ô đích như đáp thường. */
+export function takeFlight(state: GameState, tileId: number): { state: GameState; event: string; ok: boolean } {
+  if (state.currentActionRequired !== 'airport_choice') {
+    return { state, event: 'Bạn không ở sân bay lúc này.', ok: false };
+  }
+  const player = state.players[state.activePlayerIndex];
+  const res = flyTo(state, tileId);
+  if (!res.ok) {
+    return { state, event: res.error || 'Không thể bay.', ok: false };
+  }
+  res.events.forEach((e) => pushLog(state, e));
+
+  // Xử lý ô đích y như đáp thường: đất trống → modal mua, đất mình → modal xây
+  clearModals(state);
+  announceTileLanding(state, player, getTile(tileId));
+
+  return { state, event: res.events[0], ok: true };
+}
+
+/** Từ chối bay — đóng modal sân bay. */
+export function skipFlight(state: GameState): { state: GameState; event: string; ok: boolean } {
+  const player = state.players[state.activePlayerIndex];
+  clearModals(state);
+  const event = `${player.name} không đi máy bay.`;
+  pushLog(state, event);
+  return { state, event, ok: true };
 }
 
 /** @deprecated GO chuẩn $200 — giữ để tương thích socket. Xây khách sạn nay qua buildHouse. */
@@ -466,14 +508,14 @@ export function endTurn(state: GameState): { state: GameState; event: string } {
     if (state.currentActionRequired === 'buy_or_pass') {
       const p = state.players[state.activePlayerIndex];
       clearModals(state);
-      state.logs.push(`${p.name} quyết định không mua tài sản.`);
+      pushLog(state, `${p.name} quyết định không mua tài sản.`);
     } else {
       return { state, event: 'Bạn phải giải quyết hành động bắt buộc trước khi kết thúc lượt!' };
     }
   }
 
   const res = endTurnModule(state);
-  res.events.forEach((e) => state.logs.push(e));
+  res.events.forEach((e) => pushLog(state, e));
   return { state, event: res.events[0] };
 }
 
@@ -484,12 +526,12 @@ export function declareBankruptcy(state: GameState): { state: GameState; event: 
   const res = bankruptcyModule(state);
 
   const logMsg = `[PHÁ SẢN] ${bankrupt.name} đã tuyên bố phá sản!`;
-  state.logs.push(logMsg);
+  pushLog(state, logMsg);
   clearModals(state);
 
   if (res.gameOver && res.winnerId) {
     const winner = state.players.find((p) => p.id === res.winnerId);
-    state.logs.push(`[KẾT THÚC] ${winner?.name} là người chiến thắng chung cuộc!`);
+    pushLog(state, `[KẾT THÚC] ${winner?.name} là người chiến thắng chung cuộc!`);
     return { state, event: logMsg };
   }
 
@@ -502,7 +544,7 @@ export function declareBankruptcy(state: GameState): { state: GameState; event: 
   // Chuyển lượt sang người kế tiếp
   state.rolledDoubles = false;
   const turn = endTurnModule(state);
-  turn.events.forEach((e) => state.logs.push(e));
+  turn.events.forEach((e) => pushLog(state, e));
   return { state, event: logMsg };
 }
 
@@ -510,37 +552,37 @@ export function declareBankruptcy(state: GameState): { state: GameState; event: 
 // WS-2 facade: quản lý tài sản, đấu giá, giao dịch, ra tù chủ động
 // ============================================================
 
-export function sellHouse(state: GameState, tileId: number): { state: GameState; event: string } {
+export function sellHouse(state: GameState, tileId: number): { state: GameState; event: string; ok: boolean } {
   const res = sellHouseModule(state, tileId);
-  if (!res.ok) return { state, event: res.error || 'Không thể bán công trình.' };
-  res.events.forEach((e) => state.logs.push(e));
-  return { state, event: res.events[0] };
+  if (!res.ok) return { state, event: res.error || 'Không thể bán công trình.', ok: false };
+  res.events.forEach((e) => pushLog(state, e));
+  return { state, event: res.events[0], ok: true };
 }
 
-export function mortgageTile(state: GameState, tileId: number): { state: GameState; event: string } {
+export function mortgageTile(state: GameState, tileId: number): { state: GameState; event: string; ok: boolean } {
   const res = mortgageModule(state, tileId);
-  if (!res.ok) return { state, event: res.error || 'Không thể cầm cố.' };
-  res.events.forEach((e) => state.logs.push(e));
-  return { state, event: res.events[0] };
+  if (!res.ok) return { state, event: res.error || 'Không thể cầm cố.', ok: false };
+  res.events.forEach((e) => pushLog(state, e));
+  return { state, event: res.events[0], ok: true };
 }
 
-export function unmortgageTile(state: GameState, tileId: number): { state: GameState; event: string } {
+export function unmortgageTile(state: GameState, tileId: number): { state: GameState; event: string; ok: boolean } {
   const res = unmortgageModule(state, tileId);
-  if (!res.ok) return { state, event: res.error || 'Không thể chuộc.' };
-  res.events.forEach((e) => state.logs.push(e));
-  return { state, event: res.events[0] };
+  if (!res.ok) return { state, event: res.error || 'Không thể chuộc.', ok: false };
+  res.events.forEach((e) => pushLog(state, e));
+  return { state, event: res.events[0], ok: true };
 }
 
 /** Bán đứt sổ đỏ (chỉ khi house rule sellDeedOutright bật): nhận 80%, ô về ngân hàng. */
-export function sellDeedTile(state: GameState, tileId: number): { state: GameState; event: string } {
+export function sellDeedTile(state: GameState, tileId: number): { state: GameState; event: string; ok: boolean } {
   if (!state.settings.houseRules.sellDeedOutright) {
-    return { state, event: 'Chế độ bán đứt sổ đỏ chưa được bật.' };
+    return { state, event: 'Chế độ bán đứt sổ đỏ chưa được bật.', ok: false };
   }
   const res = sellDeedModule(state, tileId);
-  if (!res.ok) return { state, event: res.error || 'Không thể bán đứt.' };
-  res.events.forEach((e) => state.logs.push(e));
+  if (!res.ok) return { state, event: res.error || 'Không thể bán đứt.', ok: false };
+  res.events.forEach((e) => pushLog(state, e));
   // Bán đứt có thể giúp đủ tiền trả nợ đang treo
-  return { state, event: res.events[0] };
+  return { state, event: res.events[0], ok: true };
 }
 
 /** Người chơi đang ở tù chủ động trả $50 hoặc dùng thẻ để ra tù (rồi tự tung như thường). */
@@ -564,14 +606,14 @@ export function settleRaisedFunds(state: GameState): { state: GameState; event: 
     const have = state.players.find((p) => p.id === payment?.fromPlayerId)?.money ?? 0;
     const need = payment?.amount ?? 0;
     const msg = `Chưa đủ tiền mặt để trả nợ! Cần $${need.toLocaleString()}, đang có $${have.toLocaleString()}. Hãy bán nhà / cầm cố thêm rồi bấm thanh toán lại.`;
-    state.logs.push(msg);
+    pushLog(state, msg);
     return { state, event: msg };
   }
 
-  res.events.forEach((e) => state.logs.push(e));
+  res.events.forEach((e) => pushLog(state, e));
   if (res.gameOver && res.winnerId) {
     const w = state.players.find((p) => p.id === res.winnerId);
-    state.logs.push(`[KẾT THÚC] ${w?.name} chiến thắng!`);
+    pushLog(state, `[KẾT THÚC] ${w?.name} chiến thắng!`);
   } else {
     clearModals(state);
   }

@@ -1,7 +1,7 @@
 # TIẾP NỐI DỰ ÁN — Cờ Tỷ Phú 3D (Handoff)
 
 > **Đọc file này đầu tiên khi mở session mới để tiếp tục.**
-> Cập nhật: 2026-07-02.
+> Cập nhật: 2026-08-01.
 
 ## Cách tiếp tục ở session mới
 Mở Claude Code trong thư mục dự án và nói đại ý:
@@ -21,7 +21,8 @@ Trong đó [X] là mục bạn muốn làm tiếp (xem "VIỆC TIẾP THEO" bên
 - UI: **tái thiết kế lớn**; **Hybrid 3D** (xúc xắc/quân/nhà 3D, bàn 2.5D, HUD là DOM).
 - Cosmetic: token skins (8 quân), board/dice skins, nhà có icon bậc.
 - House-rule toggles: game mode (classic/fast/chaos), Free Parking jackpot, Double GO, turn timer.
-- GO về chuẩn $200 (Double GO là toggle). Khởi điểm $1500. Kho 32 nhà/12 KS.
+- GO về chuẩn $200 (Double GO là toggle). Khởi điểm $1500. **Kho 64 nhà/24 KS** (nới từ 32/12 ngày 2026-07-31).
+- **Thứ tự lượt xác định bằng xúc xắc đầu ván** (pha `turn_order`). **Ô 20 là Sân Bay** theo mặc định (`airportMode`).
 - Quy trình: **TDD cho engine**; subagent làm module độc lập, mình review + chạy test (cổng chất lượng); phần tích hợp tự làm + chạy thử.
 
 ## ĐÃ XONG & VERIFY
@@ -44,7 +45,7 @@ Trong đó [X] là mục bạn muốn làm tiếp (xem "VIỆC TIẾP THEO" bên
 - **Quân cờ & nhà 3D-CSS** (`Cell.tsx`): quân = emoji theo skin (nổi 3D), nhà = khối 3D xếp 1–4 + khách sạn (khối đỏ) đúng mô hình `houses`/`hotel`; nút xây theo luật mới (≤ khách sạn, không khi cầm cố). **Bàn cố ý để PHẲNG** (dev trước đã bỏ nghiêng để dễ đọc — giữ vậy).
 
 ## ĐÃ XONG THÊM (2026-06-23, đợt "làm nốt")
-- **Polish**: `Dice3D` lazy-load (main bundle ~347KB gzip 102KB, Dice3D tách chunk riêng), **WinnerModal** (màn thắng + BXH net worth), **nút tắt/bật âm thanh** (lưu localStorage, `utils/sound.ts`), **board theme** đổi nền theo `boardSkin` (neon/classic/tet) ở `App.tsx`.
+- **Polish**: `Dice3D` lazy-load (main bundle ~347KB gzip 102KB, Dice3D tách chunk riêng — **LƯU Ý: phần tách chunk này về sau bị gỡ mất, đã khôi phục ngày 2026-08-01**), **WinnerModal** (màn thắng + BXH net worth), **nút tắt/bật âm thanh** (lưu localStorage, `utils/sound.ts`), **board theme** đổi nền theo `boardSkin` (neon/classic/tet) ở `App.tsx`.
 - **Auto turn-timer (server)**: `armTurnTimer` trong `index.ts` — hết giờ tự tung + kết thúc lượt (nếu trạng thái đơn giản), bỏ qua trạng thái phức tạp; arm khi `start_game`/`end_turn`/auto-fire.
 - **Reconnect**: `relinkPlayer` (gameManager) cập nhật mọi tham chiếu id (players/tiles/payment); handler `rejoin` + grace 60s khi disconnect (không phá sản ngay); FE tự `rejoin` bằng token localStorage khi `connect`; nút "Thoát" xoá token.
 - Đã verify: BE `tsc` + **175 test** + boot OK; FE `tsc -b` + `vite build` exit 0.
@@ -67,6 +68,44 @@ Spec: `docs/specs/2026-06-24-fixes-and-houserules-design.md`. Backend **159 test
 - **⚙️ House rule `allowJailDoublesContinue`** (mặc định tắt = luật chuẩn): ra tù bằng đôi được tung lại. Test: `test/jailDoubles.integration.test.ts`.
 - **⚙️ House rule `sellDeedOutright`** (mặc định tắt): bán đứt sổ đỏ 80% (đất+công trình, KS=5 căn), ô về bank, không chuộc. Engine `sellDeed` (mortgage.ts) + `liquidatableWorth` theo 80% khi bật; facade `sellDeedTile` + socket `sell_deed`; FE: toggle sảnh + nút "Bán đứt" ở PortfolioPanel (thay cầm cố/chuộc). Test trong `test/mortgage.test.ts`, `test/bankruptcy.test.ts`.
 - `HouseRules` thêm 2 cờ (BE+FE types, DEFAULT, preset classic, lobby). `docs/RULES.md` cập nhật §4, §8, §9, §11.
+
+## ĐÃ XONG THÊM (2026-07-31, đợt "sửa xây nhà + xếp lượt + sân bay")
+Spec: `docs/superpowers/specs/2026-07-31-build-fix-turnorder-airport-design.md`
+Plan: `docs/superpowers/plans/2026-07-31-build-fix-turnorder-airport.md`
+Backend **191 test xanh**, tsc sạch, boot OK. FE `tsc -b` + `vite build` exit 0, **49 test xanh**.
+
+- **🐛 GỐC LỖI "thi thoảng không xây được nhà":** lỗi bị nuốt hoàn toàn. `gameEngine.buildHouse` nuốt cờ `ok`, handler `build_house` broadcast `game_state_update` kèm câu lỗi trong `lastEvent`, còn FE `useSocket` lại destructure `({ gameState })` — bỏ hẳn `lastEvent`. Người chơi bấm Xây, nghe tiếng búa (phát lạc quan lúc click), state về y nguyên, **không có thông báo gì**. Nay: mọi facade trả `ok`; handler thất bại → `error_message`; FE nhận `lastEvent`; tiếng búa phát **sau** khi server xác nhận.
+- **🐛 Hai lý do engine từ chối mà UI không biểu thị:** (1) kho 32 nhà cạn sau đúng 8 ô xây đầy — nới lên **64 nhà / 24 KS**, `BuildModal` hiện kho còn lại và tự khoá nút; (2) turn timer cắt lượt giữa chừng — đổi từ "30s từ đầu lượt" sang **"30s không hoạt động"** qua helper `broadcastState()` (emit + re-arm) dùng ở mọi handler hành động.
+- **🐛 Nộp phạt ra tù $50 và Chuộc đất** cũng thất bại âm thầm y hệt → nay khoá nút + hiện số tiền thiếu; nút Chuộc hiện luôn giá (`ceil(price/2 × 1.1)`) thay vì bắt đoán.
+- **🐛 Ô tiện ích hiện "Thuê $4x"** (tiền thuê là bội số xúc xắc, ghép `$` vào thành vô nghĩa) → helper `rentLabel()` dùng chung, nay hiện "Thuê ×4 🎲".
+- **✨ Xếp thứ tự lượt đầu game:** pha `turn_order` + `TurnOrderState`, engine `engine/turnOrder.ts` (`rankBlock` đệ quy phá hoà theo khối), socket `roll_turn_order`, màn `TurnOrderScreen.tsx`. Timer bị chặn trong pha này (`armTurnTimer` return sớm khi `phase !== 'playing'`); người thoát giữa pha được loại khỏi `pending` thay vì `declareBankruptcy` (nếu không → **treo game vĩnh viễn**).
+- **✨ Luôn hiện số tiền còn thiếu:** component chung `hud/ShortfallWarning.tsx`, gắn ở mua đất, xây nhà, trả nợ, khủng hoảng nợ, nộp phạt ra tù, chuộc đất, vé máy bay — cả mobile lẫn PC.
+- **✨ Ô hiện tiền thuê thay giá mua:** `GameBoard3D.makeTileTexture` vẽ `$${tile.price}` vô điều kiện và texture chỉ sinh từ metadata nên không bao giờ đổi theo chủ. Nay chưa ai mua → **không vẽ số nào**; có chủ → `Thuê $X` tự đổi theo bậc nhà. Thêm `dispose()` texture cũ (trước không có → sẽ rò GPU khi tiền thuê đổi theo mỗi lần xây).
+- **✨ Ô Máy Bay (ô 20):** house rule `airportMode` **mặc định BẬT**. Engine `engine/airport.ts` (`airportTargets`, `flyTo`), facade `takeFlight`/`skipFlight`, socket `take_flight`/`skip_flight`, `AirportModal.tsx`. Vé **$100 một mức**, đích = đất trống hoặc đất của mình (property/railroad/utility), **không cộng thưởng GO**, tới nơi xử lý như đáp thường. Xung đột hũ jackpot chặn ở **2 tầng**: khoá toggle lobby + ép bất biến sau khi áp preset (preset `chaos` bật hũ vô điều kiện nên khoá UI là chưa đủ). Ô 20 hiện "Sân Bay / ✈️ BAY $100" khi bật.
+- `docs/RULES.md` cập nhật §3.0 (xếp lượt), §5.9 (ô 20), §7.4 (kho 64/24), §11 (toggle mới).
+- ⚠️ Phát hiện `InteractiveModal.tsx` và `Cell.tsx` là **code chết** (không ai import) — chỉ bàn 3D thật sự chạy. Chưa xoá.
+
+## ĐÃ XONG THÊM (2026-08-01, đợt "tối ưu hiệu năng")
+Spec: `docs/superpowers/specs/2026-08-01-performance-design.md`
+Plan: `docs/superpowers/plans/2026-08-01-performance.md`
+Backend **193 test xanh**, tsc sạch, boot OK. FE `tsc -b` + `vite build` exit 0, **56 test xanh**.
+
+**Số đo thật (trước → sau):**
+
+| Chỉ số | Trước | Sau | |
+|---|---|---|---|
+| Payload broadcast (ván ~200 lượt) | 71.9 KB | **4.1 KB** | ✅ |
+| Bundle JS gzip lần tải đầu | 361 KB | **104.85 KB** | ✅ |
+| VRAM texture 40 ô | 19.8 MB | **4.9 MB** | ✅ |
+| Frame khi rảnh / ẩn tab | 60 / 60 fps | *chưa đo được* | ⚠️ |
+
+- **B1 — `logs` phình vô hạn, gửi lại toàn bộ sau mọi hành động** (chiếm 87% payload). Nay `broadcastState` chỉ gửi phần log MỚI kèm `logsFrom` (chỉ số tuyệt đối); FE nối qua hàm thuần `utils/mergeLogs.ts` (7 test). Server cắt trần `LOG_CAP = 500` qua `utils/helpers.ts:pushLog`. **Cạm bẫy:** `game_started` là broadcast → đẩy `logCursor`; `rejoin` là **unicast** → tuyệt đối KHÔNG đẩy, nếu không mọi client khác mất vĩnh viễn đoạn log đó.
+- **F1 — code splitting đã biến mất (hồi quy).** Không còn `lazy()`/`Suspense`/`manualChunks` nào; bundle phình 3.5× so với mức PROGRESS từng ghi. Nay `GameBoard3D` lazy-load, bàn 3D tách chunk riêng 256 KB gzip chỉ tải khi vào bàn. **`manualChunks` KHÔNG dùng được** — thử 3 biến thể, Rollup đều gộp react vào chung `three-vendor` rồi Vite chèn `modulepreload`, tải ngầm 247–307 KB ngay khi mở trang.
+- **F2 — texture ô ngốn 19.8 MB VRAM** (`PX_SCALE = 300`). Nay 150 + cỡ chữ chia đôi tương ứng + `generateMipmaps = false` → 4.9 MB. Thêm cache lớp nền TĨNH (`getStaticLayer`) khoá theo `tileId` (≤ 40 entry, có trần) — xây nhà chỉ vẽ lại lớp tiền thuê thay vì dựng lại cả canvas.
+- **F3/F4 — Canvas** thêm `dpr={[1, 1.5]}` (mobile hay có devicePixelRatio 3 = 9× pixel), `shadows={false}` (shadow map 2048² vốn tính lại mỗi frame), `antialias: false`; xoá 13 chỗ `castShadow`/`receiveShadow`.
+- **F5 — bàn 3D render 60fps vĩnh viễn.** `frameloop="demand"` + `FrameGovernor` tự `invalidate()`: 60fps khi `!isAnimationDone`, 30fps khi rảnh, dừng hẳn khi `document.hidden`. **KHÔNG dùng được `frameloop="demand"` trần trụi** vì quân cờ có animation nhấp nhô vĩnh viễn (`Math.sin(time)`) — áp vào là quân đứng hình. `OrbitControls` của drei v10 đã tự `invalidate()` nên không cần wiring thêm.
+- **F6 — memo hoá:** `Tile3D` bọc `React.memo` (mọi prop là primitive hoặc tham chiếu ổn định); `Board.tsx` thêm `ownedCounts` map dựng 1 lần thay `.filter()` quét lại 40 ô cho từng ô nhà ga/tiện ích, + 5 `useCallback`.
+- ⚠️ **CHƯA xác nhận trực quan:** không agent nào mở được trình duyệt. Toàn bộ phần render (F5 đặc biệt) mới chỉ qua đọc code + biên dịch. Cần chạy `npm run dev` kiểm: quân cờ còn nhấp nhô không, kéo camera mượt không, chuyển tab quay lại có vẽ ngay không, lazy-load bàn 3D có trắng màn không. Hỏng F5 thì `git revert 8ebbc27` gỡ riêng được.
 
 ## VIỆC TIẾP THEO (ưu tiên)
 1. **Kiểm thử multiplayer thật (việc chính còn lại)**: mở 2 tab, chạy toàn bộ luồng mới — xây nhà (lần 1→4 nhà, lần 2→KS), cầm cố, ra tù, phá sản gom tiền, doubles, **reconnect** (đóng tab rồi mở lại trong 60s), **turn-timer** (bật mode Nhanh), **thắng nhanh (3 nhóm màu / trọn 1 cạnh / cả 4 nhà ga)**. Sửa bug phát sinh.
@@ -95,5 +134,5 @@ Spec: `docs/specs/2026-07-02-mobile-ui-design.md`. Plan: `docs/superpowers/plans
 - Verify: FE `tsc -b` + `vite build` exit 0, **49 test xanh** (4 useViewport + 45 useGameSelectors).
 
 ## Lệnh kiểm tra nhanh trạng thái
-- Backend xanh: `cd backend && npm test` → mong đợi 175+ pass.
+- Backend xanh: `cd backend && npm test` → mong đợi 191 pass (2026-07-31).
 - Frontend build: `cd frontend && npx tsc -b` (exit 0) + `npx vite build` (exit 0).

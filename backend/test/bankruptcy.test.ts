@@ -73,7 +73,7 @@ function makeState(
     settings: {
       startingMoney: 1500,
       gameMode: 'classic',
-      houseRules: { freeParkingJackpot: false, doubleGo: false, turnTimerSec: null, allowJailDoublesContinue: false, sellDeedOutright: false },
+      houseRules: { freeParkingJackpot: false, doubleGo: false, turnTimerSec: null, allowJailDoublesContinue: false, sellDeedOutright: false, airportMode: false },
       boardSkin: 'neon',
       diceSkin: 'neon',
     },

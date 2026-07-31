@@ -1,6 +1,7 @@
 import { Room, Player, GameState, DEFAULT_ROOM_SETTINGS } from './types';
-import { generateRoomCode, getPlayerColor } from '../utils/helpers';
+import { generateRoomCode, getPlayerColor, pushLog } from '../utils/helpers';
 import { initializeGame, declareBankruptcy } from './gameEngine';
+import { removeFromTurnOrder } from './engine/turnOrder';
 
 function makePlayer(id: string, name: string, index: number): Player {
   return {
@@ -166,22 +167,36 @@ export function leaveRoom(socketId: string): {
     playerWhoLeftName = room.players[playerIndex].name;
   }
 
-  // Nếu game đã bắt đầu, thay vì xóa người chơi ngay lập tức làm lỗi game, 
+  // Nếu game đã bắt đầu, thay vì xóa người chơi ngay lập tức làm lỗi game,
   // chúng ta đánh dấu họ phá sản trong gameState
   let gameStateUpdate: GameState | null = null;
   if (room.gameStarted && room.gameState && playerIndex !== -1) {
-    const playerInGame = room.gameState.players.find(p => p.id === socketId);
-    if (playerInGame && !playerInGame.isBankrupt) {
-      room.gameState.logs.push(`[KẾT NỐI] ${playerWhoLeftName} đã thoát khỏi phòng.`);
-      
-      // Chuyển lượt tạm thời về người vừa thoát để thực hiện phá sản tự động
-      const activeIdx = room.gameState.players.findIndex(p => p.id === socketId);
-      if (activeIdx !== -1) {
-        room.gameState.activePlayerIndex = activeIdx;
-        declareBankruptcy(room.gameState);
-        gameStateUpdate = room.gameState;
+    if (room.gameState.phase === 'turn_order') {
+      // Chưa vào trận thật — loại khỏi pha xếp lượt, KHÔNG tuyên bố phá sản
+      pushLog(room.gameState, `[KẾT NỐI] ${playerWhoLeftName} đã thoát khi đang chọn thứ tự lượt.`);
+      removeFromTurnOrder(room.gameState, socketId);
+      gameStateUpdate = room.gameState;
+    } else {
+      const playerInGame = room.gameState.players.find(p => p.id === socketId);
+      if (playerInGame && !playerInGame.isBankrupt) {
+        pushLog(room.gameState, `[KẾT NỐI] ${playerWhoLeftName} đã thoát khỏi phòng.`);
+
+        // Chuyển lượt tạm thời về người vừa thoát để thực hiện phá sản tự động
+        const activeIdx = room.gameState.players.findIndex(p => p.id === socketId);
+        if (activeIdx !== -1) {
+          room.gameState.activePlayerIndex = activeIdx;
+          declareBankruptcy(room.gameState);
+          gameStateUpdate = room.gameState;
+        }
       }
     }
+  }
+
+  // Còn dưới 2 người trong pha xếp lượt → huỷ ván, cả phòng về lobby
+  if (room.gameStarted && room.gameState?.phase === 'turn_order' && room.gameState.players.length < 2) {
+    room.gameStarted = false;
+    room.gameState = null;
+    gameStateUpdate = null;
   }
 
   // Xóa khỏi danh sách phòng chờ/người chơi của room

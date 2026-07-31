@@ -111,6 +111,7 @@ export interface HouseRules {
   turnTimerSec: number | null;
   allowJailDoublesContinue: boolean;
   sellDeedOutright: boolean;
+  airportMode: boolean;
 }
 export interface RoomSettings {
   startingMoney: number;
@@ -132,6 +133,7 @@ export type ModalType =
   | 'go_landing'
   | 'build_houses'
   | 'mortgage'
+  | 'airport'
   | null;
 
 export interface ModalPayload {
@@ -140,6 +142,8 @@ export interface ModalPayload {
   ownerId?: string;
   cardText?: string;
   toPlayerId?: string | 'bank';
+  validTargets?: number[];
+  airportFee?: number;
 }
 
 export type ActionRequired =
@@ -153,7 +157,25 @@ export type ActionRequired =
   | 'upgrade_hotel_decision'
   | 'go_landing_decision'
   | 'jail_options'
-  | 'must_raise_funds';
+  | 'must_raise_funds'
+  | 'airport_choice';
+
+// ---- Pha xếp thứ tự lượt ----
+export type GamePhase = 'turn_order' | 'playing';
+
+export interface TurnOrderRoll {
+  playerId: string;
+  dice: [number, number];
+  total: number;
+  round: number;
+}
+
+export interface TurnOrderState {
+  round: number;
+  pending: string[];
+  rolls: TurnOrderRoll[];
+  finalOrder: string[] | null;
+}
 
 export interface GameState {
   roomCode: string;
@@ -179,6 +201,8 @@ export interface GameState {
   rolledDoubles: boolean;
   doublesCount: number;
   turnDeadline: number | null;
+  phase: GamePhase;
+  turnOrder: TurnOrderState | null;
 }
 
 export interface ChatMessage {

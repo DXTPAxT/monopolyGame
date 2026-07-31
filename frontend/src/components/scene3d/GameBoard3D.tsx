@@ -1,4 +1,4 @@
-import { useRef, useMemo, useEffect } from 'react';
+import { useRef, useMemo, useEffect, memo } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Html } from '@react-three/drei';
 import * as THREE from 'three';
@@ -7,6 +7,7 @@ import { DieMesh, getSkinColors } from './Dice3D';
 import type { GameState, Player, TileMetadata } from '../../types/game';
 import { getBoardTheme } from '../../data/boardThemes';
 import { ThemeCenterDecoration } from './ThemeCenterDecoration';
+import { rentLabel as rentLabelText } from '../../utils/format';
 
 // ─── Props ──────────────────────────────────────────────────────────────────
 interface GameBoard3DProps {
@@ -131,19 +132,46 @@ const getTokenOffset = (playerIndex: number, totalPlayers: number): [number, num
 };
 
 // ─── HIGH-RES CanvasTexture for Tile Label ──────────────────────────────────
-// Resolution: 300 px per world unit for extremely sharp text
-const PX_SCALE = 300;
+// Resolution: 150 px per world unit (reduced from 300 for 4x VRAM savings)
+const PX_SCALE = 150;
 
-function makeTileTexture(
+/**
+ * Cache lớp nền TĨNH của mỗi ô, dựng lại rất hiếm khi so với texture động.
+ * Biến module-level nên sống qua nhiều ván — GameBoard3D dọn nó lúc unmount.
+ */
+// Khoá theo tileId (không phải theo key đầy đủ) để cache CÓ TRẦN: mỗi ô giữ
+// đúng 1 canvas. Vì ownerColor nằm trong key, nếu đánh khoá bằng key đầy đủ
+// thì mỗi lần ô đổi chủ lại sinh thêm một entry sống mãi — 40 ô × nhiều đời
+// chủ có thể dồn lại hàng chục MB. Một ô chỉ hiển thị một trạng thái tại một
+// thời điểm, nên giữ bản mới nhất là đủ.
+const staticLayerCache = new Map<number, { key: string; canvas: HTMLCanvasElement }>();
+
+/**
+ * Vẽ phần TĨNH của ô: nền, viền ô, dải màu nhóm + bóng đổ, viền chủ sở hữu,
+ * tên ô (kể cả nhánh đổi tên "Sân Bay" khi airportMode), icon ô đặc biệt.
+ *
+ * Viền chủ sở hữu (ownerColor) nằm ở ĐÂY chứ không phải lớp động trong
+ * makeTileTexture: thứ tự vẽ GỐC luôn vẽ viền chủ sở hữu TRƯỚC tên ô, nên
+ * tên ô (chữ dài) đè lên mép viền — đúng ý đồ gốc. Nếu để viền ở lớp động
+ * (vẽ SAU khi drawImage lớp tĩnh đã có tên ô), viền sẽ đè LÊN TRÊN chữ,
+ * sai thị giác so với bản gốc. Đổi chủ đất (mua/cầm cố) hiếm hơn nhiều so
+ * với xây nhà (đổi rentLabel) nên cache theo ownerColor vẫn lời to: xây
+ * nhà không đổi ownerColor → vẫn trúng cache.
+ *
+ * Chỉ rentLabel ở lại làm lớp động thật sự trong makeTileTexture.
+ */
+function getStaticLayer(
   tile: TileMetadata,
-  w: number,
-  h: number,
+  PX_W: number,
+  PX_H: number,
   groupColor: string,
-  _cellColor: string,
-  ownerColor?: string,
-): THREE.CanvasTexture {
-  const PX_W = Math.round(w * PX_SCALE);
-  const PX_H = Math.round(h * PX_SCALE);
+  ownerColor: string | undefined,
+  airportMode: boolean | undefined,
+): HTMLCanvasElement {
+  const key = `${tile.id}|${PX_W}x${PX_H}|${groupColor}|${ownerColor ?? ''}|${airportMode ? 1 : 0}`;
+  const cached = staticLayerCache.get(tile.id);
+  if (cached && cached.key === key) return cached.canvas;
+
   const c = document.createElement('canvas');
   c.width = PX_W;
   c.height = PX_H;
@@ -158,7 +186,7 @@ function makeTileTexture(
 
   // ─── Thin border between tiles ───
   ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 1.5;
   ctx.strokeRect(1, 1, PX_W - 2, PX_H - 2);
 
   // ─── Group color strip (22% of tile height for properties to give text more space) ───
@@ -166,23 +194,24 @@ function makeTileTexture(
     const stripH = Math.round(PX_H * 0.22);
     ctx.fillStyle = groupColor;
     ctx.fillRect(0, 0, PX_W, stripH);
-    // Subtle inner shadow on strip bottom
-    const grad = ctx.createLinearGradient(0, stripH - 8, 0, stripH);
+    // Subtle inner shadow on strip bottom (4px ở PX_SCALE=150, tương đương 8px cũ ở 300)
+    const shadowH = 4;
+    const grad = ctx.createLinearGradient(0, stripH - shadowH, 0, stripH);
     grad.addColorStop(0, 'rgba(0,0,0,0)');
     grad.addColorStop(1, 'rgba(0,0,0,0.3)');
     ctx.fillStyle = grad;
-    ctx.fillRect(0, stripH - 8, PX_W, 8);
+    ctx.fillRect(0, stripH - shadowH, PX_W, shadowH);
   }
 
   // ─── Owner indicator (thick bright border) ───
   if (ownerColor) {
     ctx.strokeStyle = ownerColor;
-    ctx.lineWidth = 20;
-    ctx.strokeRect(10, 10, PX_W - 20, PX_H - 20);
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, PX_W - 10, PX_H - 10);
   }
 
-  // ─── Tile Name (DOUBLE font sizes for readability) ───
-  const fontSize = isCorner ? 68 : 56;
+  // ─── Tile Name ───
+  const fontSize = isCorner ? 34 : 28;
   ctx.font = `bold ${fontSize}px "Inter", "Segoe UI", Arial, sans-serif`;
   ctx.fillStyle = '#f1f5f9';
   ctx.textAlign = 'center';
@@ -192,8 +221,11 @@ function makeTileTexture(
   const textStartY = isProperty && !isCorner ? PX_H * 0.52 : PX_H * 0.42;
 
   // Word wrap
-  const words = tile.name.split(' ');
-  const maxW = PX_W - 20;
+  // Ô 20 đổi hẳn danh tính khi bật luật Ô Máy Bay — nếu vẫn để tên
+  // "Bãi Đỗ Xe" thì người chơi không biết đáp vào đó được bay đi đâu cả.
+  const displayName = tile.id === 20 && airportMode ? 'Sân Bay' : tile.name;
+  const words = displayName.split(' ');
+  const maxW = PX_W - 10;
   const lines: string[] = [];
   let currentLine = '';
   for (const word of words) {
@@ -207,58 +239,90 @@ function makeTileTexture(
   }
   if (currentLine) lines.push(currentLine);
 
-  const lineHeight = fontSize + 8;
+  const lineHeight = fontSize + 4;
   const startY = textStartY - ((lines.length - 1) * lineHeight) / 2;
   for (let i = 0; i < lines.length; i++) {
     // Text shadow for contrast
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillText(lines[i], PX_W / 2 + 2, startY + i * lineHeight + 2);
+    ctx.fillText(lines[i], PX_W / 2 + 1, startY + i * lineHeight + 1);
     ctx.fillStyle = '#f1f5f9';
     ctx.fillText(lines[i], PX_W / 2, startY + i * lineHeight);
   }
 
-  // ─── Price (bottom area, bigger) ───
-  if (tile.price && tile.type !== 'tax') {
-    ctx.font = `bold 42px "Inter", "Segoe UI", Arial, sans-serif`;
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText(`$${tile.price}`, PX_W / 2, PX_H * 0.86);
-  }
-
   // ─── Special tile icons ───
   if (tile.type === 'go') {
-    ctx.font = 'bold 92px Arial';
+    ctx.font = 'bold 46px Arial';
     ctx.fillStyle = '#4ade80';
     ctx.fillText('→ GO', PX_W / 2, PX_H * 0.75);
   } else if (tile.type === 'tax') {
-    ctx.font = 'bold 56px Arial';
+    ctx.font = 'bold 28px Arial';
     ctx.fillStyle = '#fb7185';
     ctx.fillText(`💰 $${tile.price}`, PX_W / 2, PX_H * 0.75);
   } else if (tile.type === 'chance') {
-    ctx.font = 'bold 96px Arial';
+    ctx.font = 'bold 48px Arial';
     ctx.fillStyle = '#fbbf24';
     ctx.fillText('❓', PX_W / 2, PX_H * 0.72);
   } else if (tile.type === 'community_chest') {
-    ctx.font = 'bold 86px Arial';
+    ctx.font = 'bold 43px Arial';
     ctx.fillStyle = '#34d399';
     ctx.fillText('🎁', PX_W / 2, PX_H * 0.72);
   } else if (tile.id === 10) {
-    ctx.font = 'bold 56px Arial';
+    ctx.font = 'bold 28px Arial';
     ctx.fillStyle = '#fb7185';
     ctx.fillText('🔒 NHÀ TÙ', PX_W / 2, PX_H * 0.72);
   } else if (tile.id === 20) {
-    ctx.font = 'bold 56px Arial';
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText('🅿️ NGHỈ', PX_W / 2, PX_H * 0.72);
+    ctx.font = 'bold 28px Arial';
+    ctx.fillStyle = airportMode ? '#38bdf8' : '#94a3b8';
+    ctx.fillText(airportMode ? '✈️ BAY $100' : '🅿️ NGHỈ', PX_W / 2, PX_H * 0.72);
   } else if (tile.id === 30) {
-    ctx.font = 'bold 56px Arial';
+    ctx.font = 'bold 28px Arial';
     ctx.fillStyle = '#fb7185';
     ctx.fillText('🚔 VÀO TÙ!', PX_W / 2, PX_H * 0.72);
+  }
+
+  // Ghi đè bản cũ của chính ô này — cache luôn ≤ 40 entry.
+  staticLayerCache.set(tile.id, { key, canvas: c });
+  return c;
+}
+
+function makeTileTexture(
+  tile: TileMetadata,
+  w: number,
+  h: number,
+  groupColor: string,
+  _cellColor: string,
+  ownerColor?: string,
+  rentLabel?: number | string,
+  airportMode?: boolean,
+): THREE.CanvasTexture {
+  const PX_W = Math.round(w * PX_SCALE);
+  const PX_H = Math.round(h * PX_SCALE);
+  const c = document.createElement('canvas');
+  c.width = PX_W;
+  c.height = PX_H;
+  const ctx = c.getContext('2d')!;
+
+  // Nền tĩnh đã dựng sẵn (hoặc lấy từ cache) — chỉ copy, không vẽ lại.
+  ctx.drawImage(getStaticLayer(tile, PX_W, PX_H, groupColor, ownerColor, airportMode), 0, 0);
+
+  // ─── Lớp ĐỘNG: Tiền MẤT khi đáp vào ô (không phải giá mua) ───
+  // Chưa ai mua → không vẽ số nào. Có chủ rồi mới hiện tiền thuê.
+  // canvas này là context MỚI (không phải context của lớp tĩnh) nên
+  // textAlign/textBaseline không được kế thừa — phải set lại tường minh,
+  // nếu không chữ tiền thuê sẽ lệch chỗ (mặc định textAlign='start').
+  if (rentLabel !== undefined && tile.type !== 'tax') {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `bold 21px "Inter", "Segoe UI", Arial, sans-serif`;
+    ctx.fillStyle = '#fca5a5';
+    ctx.fillText(rentLabelText(rentLabel), PX_W / 2, PX_H * 0.86);
   }
 
   const tex = new THREE.CanvasTexture(c);
   tex.minFilter = THREE.LinearFilter;
   tex.magFilter = THREE.LinearFilter;
   tex.anisotropy = 4;
+  tex.generateMipmaps = false;
   return tex;
 }
 
@@ -512,12 +576,12 @@ function House3D({ position, ownerColor }: { position: [number, number, number];
   return (
     <group position={position}>
       {/* House Body (Player color) - Upscaled by 45% */}
-      <mesh position={[0, 0.07, 0]} castShadow receiveShadow>
+      <mesh position={[0, 0.07, 0]}>
         <boxGeometry args={[0.16, 0.14, 0.16]} />
         <meshStandardMaterial color={ownerColor || '#10b981'} roughness={0.3} metalness={0.1} />
       </mesh>
       {/* House Roof (Darker player color) - Upscaled */}
-      <mesh position={[0, 0.17, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+      <mesh position={[0, 0.17, 0]} rotation={[0, Math.PI / 4, 0]}>
         <coneGeometry args={[0.13, 0.1, 4]} />
         <meshStandardMaterial color={roofColor} roughness={0.4} />
       </mesh>
@@ -536,12 +600,12 @@ function Hotel3D({ position, ownerColor }: { position: [number, number, number];
   return (
     <group position={position}>
       {/* Hotel Body (Player color) - Upscaled by 36% */}
-      <mesh position={[0, 0.095, 0]} castShadow receiveShadow>
+      <mesh position={[0, 0.095, 0]}>
         <boxGeometry args={[0.3, 0.19, 0.24]} />
         <meshStandardMaterial color={ownerColor || '#ef4444'} roughness={0.3} metalness={0.1} />
       </mesh>
       {/* Hotel Roof (pyramid) - Upscaled */}
-      <mesh position={[0, 0.23, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+      <mesh position={[0, 0.23, 0]} rotation={[0, Math.PI / 4, 0]}>
         <coneGeometry args={[0.23, 0.11, 4]} />
         <meshStandardMaterial color={roofColor} roughness={0.4} />
       </mesh>
@@ -602,19 +666,31 @@ function TileHouses({
 }
 
 // ─── Component: Single 3D Tile ─────────────────────────────────────────────
-function Tile3D({
-  tile, ownerColor, groupColor, cellColor, isHighlighted, houses, hotel,
+// Bọc React.memo: mọi prop dưới đây là giá trị NGUYÊN THUỶ (string/number/
+// boolean/undefined) ngoại trừ `tile`, vốn là phần tử của mảng `boardData`
+// (hằng số module-level truyền từ Board.tsx) nên tham chiếu ổn định suốt
+// đời component — so sánh nông (shallow compare) mặc định của memo là đủ,
+// không cần comparator tuỳ chỉnh.
+const Tile3D = memo(function Tile3D({
+  tile, ownerColor, groupColor, cellColor, isHighlighted, houses, hotel, rentLabel, airportMode,
 }: {
   tile: TileMetadata; ownerColor?: string; groupColor: string;
   cellColor: string; isHighlighted: boolean; houses: number; hotel: boolean;
+  rentLabel?: number | string;
+  airportMode?: boolean;
 }) {
   const [cx, , cz] = get3DCoordinate(tile.id);
   const { w, l } = getTileDimensions(tile.id);
 
   const topTexture = useMemo(
-    () => makeTileTexture(tile, w, l, groupColor, cellColor, ownerColor),
-    [tile, w, l, groupColor, cellColor, ownerColor],
+    () => makeTileTexture(tile, w, l, groupColor, cellColor, ownerColor, rentLabel, airportMode),
+    [tile, w, l, groupColor, cellColor, ownerColor, rentLabel, airportMode],
   );
+
+  // Giải phóng texture cũ khi nó bị thay (xây thêm nhà → tiền thuê đổi → texture mới)
+  useEffect(() => {
+    return () => { topTexture.dispose(); };
+  }, [topTexture]);
 
   const isProperty = tile.type === 'property' && tile.id % 10 !== 0;
   const sideColor = isProperty ? groupColor : cellColor;
@@ -622,7 +698,7 @@ function Tile3D({
   return (
     <group position={[cx, 0, cz]}>
       {/* Tile body */}
-      <mesh position={[0, 0.03, 0]} receiveShadow castShadow>
+      <mesh position={[0, 0.03, 0]}>
         <boxGeometry args={[w, 0.06, l]} />
         <meshStandardMaterial
           color={sideColor}
@@ -633,7 +709,7 @@ function Tile3D({
         />
       </mesh>
       {/* Tile top face */}
-      <mesh position={[0, 0.061, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <mesh position={[0, 0.061, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[w - 0.02, l - 0.02]} />
         <meshBasicMaterial map={topTexture} />
       </mesh>
@@ -645,20 +721,20 @@ function Tile3D({
       {ownerColor && (
         <group>
           {/* Top/Bottom edges */}
-          <mesh position={[0, 0.065, l / 2 - 0.0175]} castShadow receiveShadow>
+          <mesh position={[0, 0.065, l / 2 - 0.0175]}>
             <boxGeometry args={[w, 0.015, 0.035]} />
             <meshStandardMaterial color={ownerColor} emissive={ownerColor} emissiveIntensity={1.0} roughness={0.2} metalness={0.8} />
           </mesh>
-          <mesh position={[0, 0.065, -l / 2 + 0.0175]} castShadow receiveShadow>
+          <mesh position={[0, 0.065, -l / 2 + 0.0175]}>
             <boxGeometry args={[w, 0.015, 0.035]} />
             <meshStandardMaterial color={ownerColor} emissive={ownerColor} emissiveIntensity={1.0} roughness={0.2} metalness={0.8} />
           </mesh>
           {/* Left/Right edges */}
-          <mesh position={[-w / 2 + 0.0175, 0.065, 0]} castShadow receiveShadow>
+          <mesh position={[-w / 2 + 0.0175, 0.065, 0]}>
             <boxGeometry args={[0.035, 0.015, l - 0.07]} />
             <meshStandardMaterial color={ownerColor} emissive={ownerColor} emissiveIntensity={1.0} roughness={0.2} metalness={0.8} />
           </mesh>
-          <mesh position={[w / 2 - 0.0175, 0.065, 0]} castShadow receiveShadow>
+          <mesh position={[w / 2 - 0.0175, 0.065, 0]}>
             <boxGeometry args={[0.035, 0.015, l - 0.07]} />
             <meshStandardMaterial color={ownerColor} emissive={ownerColor} emissiveIntensity={1.0} roughness={0.2} metalness={0.8} />
           </mesh>
@@ -673,7 +749,7 @@ function Tile3D({
       )}
     </group>
   );
-}
+});
 
 // ─── Camera thích ứng: khung dọc thì lùi xa + nghiêng để bàn 11 đơn vị vừa bề ngang ───
 function ResponsiveCamera() {
@@ -701,6 +777,57 @@ function ResponsiveCamera() {
   return null;
 }
 
+/**
+ * Điều tiết nhịp vẽ. Quân cờ có animation nhấp nhô vĩnh viễn nên không thể
+ * dùng frameloop="demand" trần trụi (quân sẽ đứng hình) — thay vào đó tự gọi
+ * invalidate() theo nhịp: 60fps khi có gì đang chuyển động, 30fps khi rảnh,
+ * và dừng hẳn khi tab bị ẩn.
+ */
+function FrameGovernor({ active }: { active: boolean }) {
+  const invalidate = useThree((s) => s.invalidate);
+
+  useEffect(() => {
+    let raf = 0;
+    let last = 0;
+    let stopped = false;
+
+    const tick = (now: number) => {
+      if (stopped) return;
+      const minGap = active ? 0 : 1000 / 30; // rảnh thì 30fps
+      if (now - last >= minGap) {
+        last = now;
+        invalidate();
+      }
+      raf = requestAnimationFrame(tick);
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        stopped = true;
+        cancelAnimationFrame(raf);
+      } else {
+        stopped = false;
+        last = 0;
+        // Quay lại tab: vẽ ngay lập tức thay vì đợi tick kế tiếp,
+        // tránh người dùng thấy khung hình cũ/đen trong chốc lát.
+        invalidate();
+        raf = requestAnimationFrame(tick);
+      }
+    };
+
+    if (!document.hidden) raf = requestAnimationFrame(tick);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      stopped = true;
+      cancelAnimationFrame(raf);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [active, invalidate]);
+
+  return null;
+}
+
 // ─── Main Component 3D Board Canvas ─────────────────────────────────────────
 export function GameBoard3D({
   gameState,
@@ -713,9 +840,10 @@ export function GameBoard3D({
   isGroupMonopoly: _isGroupMonopoly,
   getPlayersOnTile: _getPlayersOnTile,
   getOwnerColor,
-  getCurrentRent: _getCurrentRent,
+  getCurrentRent,
   dice,
   localDiceRolling,
+  isAnimationDone,
   hudContent,
 }: GameBoard3DProps) {
   const boardTheme = getBoardTheme(gameState.settings?.boardSkin);
@@ -723,28 +851,31 @@ export function GameBoard3D({
 
   const diceColors = useMemo(() => getSkinColors(gameState.settings?.diceSkin), [gameState.settings?.diceSkin]);
 
+  // Cache lớp nền tĩnh của ô là biến module-level, sống qua nhiều ván nếu
+  // không dọn — GameBoard3D unmount (rời phòng/kết thúc ván) là lúc dọn.
+  useEffect(() => {
+    return () => { staticLayerCache.clear(); };
+  }, []);
+
   return (
     <div className="w-full h-full relative select-none">
       <Canvas
-        shadows
+        frameloop="demand"
+        dpr={[1, 1.5]}
+        shadows={false}
         camera={{ position: [0, 10, 12], fov: 50 }}
-        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+        gl={{ antialias: false, alpha: true, powerPreference: 'high-performance' }}
         style={{ width: '100%', height: '100%', outline: 'none' }}
       >
+        {/* isAnimationDone đã bao gồm sẵn: xúc xắc đang lăn, đang lật kết quả,
+            và quân đang di chuyển (xem Board.tsx). Không cần lặp lại các cờ đó. */}
+        <FrameGovernor active={!isAnimationDone} />
         <ResponsiveCamera />
         {/* ─── BRIGHT Lighting ─── */}
         <ambientLight intensity={1.2} />
         <directionalLight
-          castShadow
           position={[6, 16, 8]}
           intensity={2.0}
-          shadow-mapSize-width={2048}
-          shadow-mapSize-height={2048}
-          shadow-camera-far={30}
-          shadow-camera-left={-10}
-          shadow-camera-right={10}
-          shadow-camera-top={10}
-          shadow-camera-bottom={-10}
         />
         {/* Fill lights from multiple angles */}
         <directionalLight position={[-6, 8, -4]} intensity={0.6} />
@@ -764,13 +895,13 @@ export function GameBoard3D({
         />
 
         {/* ─── 1. Board Base (frame) ─── */}
-        <mesh position={[0, -0.02, 0]} receiveShadow>
+        <mesh position={[0, -0.02, 0]}>
           <boxGeometry args={[11.3, 0.04, 11.3]} />
           <meshStandardMaterial color={themeColors.frame} roughness={0.35} metalness={0.2} />
         </mesh>
 
         {/* ─── 2. Center floor (slightly elevated) ─── */}
-        <mesh position={[0, 0.005, 0]} receiveShadow>
+        <mesh position={[0, 0.005, 0]}>
           <boxGeometry args={[8.1, 0.01, 8.1]} />
           <meshStandardMaterial color={themeColors.center} roughness={0.5} metalness={0.05} />
         </mesh>
@@ -806,6 +937,8 @@ export function GameBoard3D({
               isHighlighted={isHighlighted(tile.id)}
               houses={tileState?.houses || 0}
               hotel={!!tileState?.hotel}
+              rentLabel={getCurrentRent(tile)}
+              airportMode={gameState.settings?.houseRules?.airportMode}
             />
           );
         })}

@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from 'react';
 import { CenterStageControls } from './CenterStageControls';
 import { BuildModal } from './modals/BuildModal';
-import { GameBoard3D } from './scene3d/GameBoard3D';
+import { AirportModal } from './modals/AirportModal';
 import { useViewport } from '../hooks/useViewport';
 import { BottomSheet } from './mobile/BottomSheet';
+import { ShortfallWarning } from './hud/ShortfallWarning';
 
 import type { GameState, Player, TileMetadata } from '../types/game';
 import boardDataRaw from '../data/board.json';
@@ -11,8 +12,6 @@ import {
   playTokenMoveSound,
   playDiceRollingSound,
   playBuyPropertySound,
-  playBuildHouseSound,
-  playBuildHotelSound,
   playDrawCardSound,
   playJailSound,
   playTurnStartSound,
@@ -22,6 +21,14 @@ import {
 import { Coins, Lock, Skull, ShieldAlert, HelpCircle, Gift, ArrowRight, FileText } from 'lucide-react';
 
 const boardData = boardDataRaw as TileMetadata[];
+
+// Lazy-load bàn 3D: three.js + @react-three/fiber/drei chỉ cần thiết từ lúc
+// vào bàn chơi thật, còn lobby/màn xếp lượt không đụng tới three.js.
+// GameBoard3D là NAMED export (không phải default) — bắt buộc .then() để
+// map sang shape { default } mà React.lazy() yêu cầu.
+const GameBoard3D = lazy(() =>
+  import('./scene3d/GameBoard3D').then((m) => ({ default: m.GameBoard3D })),
+);
 
 interface BoardProps {
   gameState: GameState;
@@ -38,6 +45,8 @@ interface BoardProps {
   jailAction: (method: 'pay' | 'use_card') => void;
   settleFunds: () => void;
   finishBuild: () => void;
+  takeFlight: (tileId: number) => void;
+  skipFlight: () => void;
   onAnimationStatusChange?: (done: boolean) => void;
 }
 
@@ -56,6 +65,8 @@ export function Board({
   jailAction,
   settleFunds,
   finishBuild,
+  takeFlight,
+  skipFlight,
   onAnimationStatusChange,
 }: BoardProps) {
   const { tiles, players, activePlayerIndex, dice, diceRolled, currentActionRequired, pendingPayment, winnerId } = gameState;
@@ -197,12 +208,16 @@ export function Board({
   }, [players, visualPositions, walkBlocked, localDiceRolling, diceRevealActive]);
 
   // Lấy danh sách người chơi hiển thị trên từng ô cờ
-  const getPlayersOnTile = (tileId: number): Player[] => {
-    return players.filter((p) => {
-      const pos = visualPositions[p.id] !== undefined ? visualPositions[p.id] : p.position;
-      return pos === tileId && !p.isBankrupt;
-    });
-  };
+  // Dep: players (danh sách + trạng thái phá sản), visualPositions (vị trí đang chạy animation).
+  const getPlayersOnTile = useCallback(
+    (tileId: number): Player[] => {
+      return players.filter((p) => {
+        const pos = visualPositions[p.id] !== undefined ? visualPositions[p.id] : p.position;
+        return pos === tileId && !p.isBankrupt;
+      });
+    },
+    [players, visualPositions],
+  );
 
   const activePlayer = players[activePlayerIndex];
   const isMyTurn = activePlayer?.id === playerId;
@@ -249,15 +264,77 @@ export function Board({
   }, [gameState.activeModal, isAnimationDone]);
 
   // Kiểm tra nhóm độc quyền (Monopoly) của một ô đất để vẽ hiệu ứng viền phát sáng
-  const isGroupMonopoly = (group: string, ownerId: string | null): boolean => {
-    if (!ownerId || group === 'railroad' || group === 'utility') return false;
-    const groupTiles = boardData.filter(t => t.group === group);
-    if (groupTiles.length === 0) return false;
-    return groupTiles.every(gt => {
-      const ts = tiles.find(t => t.id === gt.id);
-      return ts && ts.ownerId === ownerId;
-    });
-  };
+  // Dep: chỉ `tiles` — `boardData` là hằng số module-level (import JSON), không
+  // đổi tham chiếu bao giờ nên không cần liệt kê trong mảng dep.
+  const isGroupMonopoly = useCallback(
+    (group: string, ownerId?: string | null): boolean => {
+      if (!ownerId || group === 'railroad' || group === 'utility') return false;
+      const groupTiles = boardData.filter(t => t.group === group);
+      if (groupTiles.length === 0) return false;
+      return groupTiles.every(gt => {
+        const ts = tiles.find(t => t.id === gt.id);
+        return ts && ts.ownerId === ownerId;
+      });
+    },
+    [tiles],
+  );
+
+  // Đếm số nhà ga / tiện ích mỗi người sở hữu — dựng 1 lần thay vì quét lại
+  // toàn bộ 40 ô cho MỖI ô nhà ga/tiện ích khi getCurrentRent tính thuê.
+  // Dep: chỉ `tiles` (boardData không đổi tham chiếu, xem giải thích ở trên).
+  const ownedCounts = useMemo(() => {
+    const rail = new Map<string, number>();
+    const util = new Map<string, number>();
+    for (const ts of tiles) {
+      if (!ts.ownerId) continue;
+      const type = boardData.find((b) => b.id === ts.id)?.type;
+      if (type === 'railroad') rail.set(ts.ownerId, (rail.get(ts.ownerId) ?? 0) + 1);
+      else if (type === 'utility') util.set(ts.ownerId, (util.get(ts.ownerId) ?? 0) + 1);
+    }
+    return { rail, util };
+  }, [tiles]);
+
+  // Tiền thuê hiện tại của một ô (tính theo chủ sở hữu, số nhà/khách sạn, độc quyền).
+  // Dep: tiles (trạng thái sở hữu/nhà), isGroupMonopoly (đọc tiles), ownedCounts (đọc tiles).
+  const getCurrentRent = useCallback(
+    (tile: TileMetadata): number | string | undefined => {
+      const tileState = tiles.find((t) => t.id === tile.id);
+      if (!tileState || !tileState.ownerId) return undefined;
+      if (tile.type === 'property' && tile.rent) {
+        if (tileState.hotel) return tile.rent[5];
+        else if (tileState.houses > 0) return tile.rent[tileState.houses];
+        else {
+          const isMono = isGroupMonopoly(tile.group, tileState.ownerId);
+          return isMono ? tile.rent[0] * 2 : tile.rent[0];
+        }
+      } else if (tile.type === 'railroad') {
+        const count = ownedCounts.rail.get(tileState.ownerId) ?? 0;
+        return [25, 50, 100, 200][count - 1] || 25;
+      } else if (tile.type === 'utility') {
+        const count = ownedCounts.util.get(tileState.ownerId) ?? 0;
+        return count >= 2 ? '10x' : '4x';
+      }
+      return undefined;
+    },
+    [tiles, isGroupMonopoly, ownedCounts],
+  );
+
+  // Ô đang được tô sáng (đích đến của quân vừa di chuyển tới).
+  // Dep: chỉ highlightedTileId.
+  const isHighlighted = useCallback(
+    (id: number): boolean => highlightedTileId === id,
+    [highlightedTileId],
+  );
+
+  // Màu viền chủ sở hữu của một ô, tra theo players.
+  // Dep: chỉ players.
+  const getOwnerColor = useCallback(
+    (ownerId?: string): string | undefined => {
+      const owner = players.find((p) => p.id === ownerId);
+      return owner?.color;
+    },
+    [players],
+  );
 
   // RENDER DYNAMIC EMERGENCE CARDS FOR USER ACTIONS (Monopoly GO style bottom slide-up panels)
   const renderCenterStageModal = () => {
@@ -337,23 +414,24 @@ export function Board({
           <BuildModal
             tileId={buildTileId}
             gameState={gameState}
-            onBuild={(tileId) => {
-              const tileState = gameState.tiles.find((t) => t.id === tileId);
-              if (tileState) {
-                if (tileState.houses === 4) {
-                  playBuildHotelSound();
-                } else {
-                  playBuildHouseSound();
-                }
-              } else {
-                playBuildHouseSound();
-              }
-              buildHouse(tileId);
-            }}
+            onBuild={(tileId) => buildHouse(tileId)}
             onDone={finishBuild}
           />
         );
       }
+    }
+
+    // SÂN BAY: chỉ active player mới thấy
+    if (modalType === 'airport' && isMyTurn) {
+      return (
+        <AirportModal
+          gameState={gameState}
+          validTargets={gameState.modalPayload?.validTargets ?? []}
+          fee={gameState.modalPayload?.airportFee ?? 100}
+          onFly={takeFlight}
+          onSkip={skipFlight}
+        />
+      );
     }
 
     // RENDER CHO NGƯỜI CHƠI KHÁC (SPECTATOR VIEW)
@@ -381,6 +459,9 @@ export function Board({
       } else if (modalType === 'bankruptcy') {
         spectatorMsg = `🚨 [PHÁ SẢN] ${activePlayer?.name} đang xử lý khủng hoảng nợ nần!`;
         specClass = 'text-red-500 font-black';
+      } else if (modalType === 'airport') {
+        spectatorMsg = `${activePlayer?.name} đang ở sân bay, chọn nơi để bay...`;
+        specClass = 'text-sky-400';
       }
 
       return (
@@ -419,12 +500,7 @@ export function Board({
             </div>
 
             {/* Cảnh báo thiếu tiền */}
-            {!hasEnoughMoney && (
-              <div className="text-xs font-bold text-red-400 flex items-center justify-center gap-1.5 bg-red-950/20 border border-red-500/15 py-2 px-3 rounded-xl animate-pulse">
-                <ShieldAlert size={16} className="shrink-0" />
-                <span>Không đủ tiền mua! (Thiếu ${tilePrice - (activePlayer?.money || 0)})</span>
-              </div>
-            )}
+            <ShortfallWarning need={tilePrice} have={activePlayer?.money ?? 0} label="để mua" />
 
             {/* Action buttons */}
             <div className="flex gap-4">
@@ -580,7 +656,15 @@ export function Board({
                 Không đủ tiền mặt để thực hiện nghĩa vụ tài chính!
               </p>
             </div>
-            
+
+            {payload?.amount !== undefined && (
+              <ShortfallWarning
+                need={payload.amount}
+                have={activePlayer?.money ?? 0}
+                label="để thanh toán"
+              />
+            )}
+
             <div className="w-full max-w-[240px] py-2.5 px-3.5 bg-slate-950 border border-slate-850 rounded-xl text-[11px] font-mono text-red-350 text-left shrink-0 select-none">
               <div className="flex justify-between">
                 <span>Nợ phạt:</span>
@@ -647,6 +731,7 @@ export function Board({
                   isHost={playerId === hostId}
                   inJail={!!activePlayer?.inJail}
                   hasJailCard={(activePlayer?.getOutOfJailCards || 0) > 0}
+                  playerMoney={activePlayer?.money ?? 0}
                   rollDice={rollDice}
                   buyProperty={buyProperty}
                   endTurn={endTurn}
@@ -745,6 +830,7 @@ export function Board({
               isHost={playerId === hostId}
               inJail={!!activePlayer?.inJail}
               hasJailCard={(activePlayer?.getOutOfJailCards || 0) > 0}
+              playerMoney={activePlayer?.money ?? 0}
               rollDice={rollDice}
               buyProperty={buyProperty}
               endTurn={endTurn}
@@ -780,48 +866,35 @@ export function Board({
 
   return (
     <div ref={containerRef} className="w-full h-full overflow-hidden relative select-none">
-      <GameBoard3D
-        gameState={gameState}
-        playerId={playerId}
-        activePlayer={activePlayer}
-        buildHouse={buildHouse}
-        visualPositions={visualPositions}
-        boardData={boardData}
-        isHighlighted={(id) => highlightedTileId === id}
-        isGroupMonopoly={(group, ownerId) => isGroupMonopoly(group, ownerId)}
-        getPlayersOnTile={getPlayersOnTile}
-        getOwnerColor={(ownerId) => {
-          const owner = players.find((p) => p.id === ownerId);
-          return owner?.color;
-        }}
-        getCurrentRent={(tile) => {
-          const tileState = tiles.find((t) => t.id === tile.id);
-          if (!tileState || !tileState.ownerId) return undefined;
-          if (tile.type === 'property' && tile.rent) {
-            if (tileState.hotel) return tile.rent[5];
-            else if (tileState.houses > 0) return tile.rent[tileState.houses];
-            else {
-              const isMono = isGroupMonopoly(tile.group, tileState.ownerId);
-              return isMono ? tile.rent[0] * 2 : tile.rent[0];
-            }
-          } else if (tile.type === 'railroad') {
-            const count = tiles.filter(t => t.ownerId === tileState.ownerId && boardData.find(b => b.id === t.id)?.type === 'railroad').length;
-            return [25, 50, 100, 200][count - 1] || 25;
-          } else if (tile.type === 'utility') {
-            const count = tiles.filter(t => t.ownerId === tileState.ownerId && boardData.find(b => b.id === t.id)?.type === 'utility').length;
-            return count >= 2 ? '10x' : '4x';
-          }
-          return undefined;
-        }}
-        dice={dice}
-        diceRolled={diceRolled}
-        isMyTurn={isMyTurn}
-        localDiceRolling={localDiceRolling}
-        diceRevealActive={diceRevealActive}
-        isAnimationDone={isAnimationDone}
-        winnerId={winnerId}
-        hudContent={isMobile ? null : hudContent}
-      />
+      <Suspense
+        fallback={
+          <div className="w-full h-full flex items-center justify-center text-slate-500 text-sm font-bold">
+            Đang tải bàn cờ...
+          </div>
+        }
+      >
+        <GameBoard3D
+          gameState={gameState}
+          playerId={playerId}
+          activePlayer={activePlayer}
+          buildHouse={buildHouse}
+          visualPositions={visualPositions}
+          boardData={boardData}
+          isHighlighted={isHighlighted}
+          isGroupMonopoly={isGroupMonopoly}
+          getPlayersOnTile={getPlayersOnTile}
+          getOwnerColor={getOwnerColor}
+          getCurrentRent={getCurrentRent}
+          dice={dice}
+          diceRolled={diceRolled}
+          isMyTurn={isMyTurn}
+          localDiceRolling={localDiceRolling}
+          diceRevealActive={diceRevealActive}
+          isAnimationDone={isAnimationDone}
+          winnerId={winnerId}
+          hudContent={isMobile ? null : hudContent}
+        />
+      </Suspense>
       {isMobile && renderMobileHud()}
     </div>
   );

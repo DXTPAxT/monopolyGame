@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import type { GameState, Player, ChatMessage, RoomSettings } from '../types/game';
-import { playDiceSound, playCoinsSound, playPaySound, playSadSound, playClickSound } from '../utils/sound';
+import {
+  playDiceSound,
+  playCoinsSound,
+  playPaySound,
+  playSadSound,
+  playClickSound,
+  playBuildHouseSound,
+  playBuildHotelSound,
+} from '../utils/sound';
+import { mergeLogs } from '../utils/mergeLogs';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000';
 
@@ -18,6 +27,7 @@ export function useSocket() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [playerToken, setPlayerToken] = useState<string>('');
   const [roomSettings, setRoomSettings] = useState<RoomSettings | null>(null);
+  const [lastEvent, setLastEvent] = useState<string | null>(null);
 
   useEffect(() => {
     // Khởi tạo socket
@@ -84,13 +94,20 @@ export function useSocket() {
     });
 
     // 5. Cập nhật trạng thái trận đấu
-    socket.on('game_state_update', ({ gameState }) => {
-      setGameState(gameState);
-      
-      // Phân tích dòng nhật ký cuối cùng để phát âm thanh tương ứng
+    socket.on('game_state_update', ({ gameState, lastEvent, logsFrom }) => {
+      setGameState((prev) => ({
+        ...gameState,
+        logs: mergeLogs(prev?.logs ?? [], gameState.logs, logsFrom),
+      }));
+
+      // Phân tích dòng nhật ký cuối để phát âm thanh tương ứng
       if (gameState.logs && gameState.logs.length > 0) {
         const lastLog = gameState.logs[gameState.logs.length - 1];
-        if (lastLog.includes('đổ được') || lastLog.includes('đổ xúc xắc')) {
+        if (lastLog.includes('đã xây')) {
+          // Server đã xác nhận xây xong — giờ mới phát tiếng
+          if (lastLog.includes('Khách Sạn')) playBuildHotelSound();
+          else playBuildHouseSound();
+        } else if (lastLog.includes('đổ được') || lastLog.includes('đổ xúc xắc')) {
           playDiceSound();
         } else if (lastLog.includes('đã mua') || lastLog.includes('nâng cấp') || lastLog.includes('nhận $')) {
           playCoinsSound();
@@ -100,6 +117,9 @@ export function useSocket() {
           playSadSound();
         }
       }
+
+      // Ghi nhận sự kiện cuối để UI hiển thị nếu cần
+      if (lastEvent) setLastEvent(lastEvent);
     });
 
     // 6. Nhận tin nhắn chat
@@ -154,6 +174,13 @@ export function useSocket() {
     if (roomCode) {
       playClickSound();
       socketRef.current?.emit('start_game', { roomCode });
+    }
+  };
+
+  const rollTurnOrder = () => {
+    if (roomCode) {
+      playClickSound();
+      socketRef.current?.emit('roll_turn_order', { roomCode });
     }
   };
 
@@ -241,6 +268,8 @@ export function useSocket() {
     socketRef.current?.emit(event, { roomCode, ...payload });
   };
 
+  const takeFlight = (tileId: number) => emit('take_flight', { tileId });
+  const skipFlight = () => emit('skip_flight');
   const sellHouse = (tileId: number) => emit('sell_house', { tileId });
   const mortgageTile = (tileId: number) => emit('mortgage_tile', { tileId });
   const unmortgageTile = (tileId: number) => emit('unmortgage_tile', { tileId });
@@ -266,9 +295,11 @@ export function useSocket() {
     gameState,
     chats,
     errorMsg,
+    lastEvent,
     createRoom,
     joinRoom,
     startGame,
+    rollTurnOrder,
     rollDice,
     buyProperty,
     buildHouse,
@@ -284,6 +315,8 @@ export function useSocket() {
     // WS-2 additions
     playerToken,
     roomSettings,
+    takeFlight,
+    skipFlight,
     sellHouse,
     mortgageTile,
     unmortgageTile,
