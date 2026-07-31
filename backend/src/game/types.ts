@@ -170,6 +170,23 @@ export type ActionRequired =
   | 'jail_options'
   | 'must_raise_funds';
 
+// ---- Pha xếp thứ tự lượt ----
+export type GamePhase = 'turn_order' | 'playing';
+
+export interface TurnOrderRoll {
+  playerId: string;
+  dice: [number, number];
+  total: number;
+  round: number;
+}
+
+export interface TurnOrderState {
+  round: number;               // vòng hiện tại, bắt đầu từ 1
+  pending: string[];           // ai chưa tung trong vòng này
+  rolls: TurnOrderRoll[];      // toàn bộ lịch sử
+  finalOrder: string[] | null; // null = chưa chốt
+}
+
 export interface GameState {
   roomCode: string;
   players: Player[];
@@ -196,6 +213,9 @@ export interface GameState {
   rolledDoubles: boolean;   // lần tung hiện tại có phải đôi
   doublesCount: number;     // chuỗi đôi trong lượt hiện tại
   turnDeadline: number | null; // epoch ms nếu bật timer
+
+  phase: GamePhase;
+  turnOrder: TurnOrderState | null;
 }
 
 export interface ChatMessage {

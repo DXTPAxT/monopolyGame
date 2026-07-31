@@ -21,6 +21,7 @@ import { COMMUNITY_CARDS } from './cards/community';
 import { declareBankruptcy as bankruptcyModule, settleDebt as settleDebtModule, liquidatableWorth } from './engine/bankruptcy';
 import { endTurn as endTurnModule } from './engine/turn';
 import { checkInstantWin } from './engine/winConditions';
+import { createTurnOrder } from './engine/turnOrder';
 
 const boardData = boardDataRaw as TileMetadata[];
 
@@ -66,6 +67,8 @@ export function initializeGame(roomCode: string, players: Player[], settings: Ro
     rolledDoubles: false,
     doublesCount: 0,
     turnDeadline: null,
+    phase: 'turn_order',
+    turnOrder: createTurnOrder(players.map((p) => p.id)),
   };
 }
 
