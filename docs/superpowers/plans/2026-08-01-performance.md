@@ -13,7 +13,7 @@
 - Tiếng Việt cho mọi chuỗi hiển thị và log.
 - **Mỗi task phải ghi số ĐO ĐƯỢC trước → sau.** Không chứng minh được cải thiện thì hoàn tác task đó.
 - Backend: `cd backend && npm test` xanh (baseline **191**), `npx tsc --noEmit` sạch.
-- Frontend: `npx tsc -b` exit 0, `npx vite build` exit 0, `npx vitest run` xanh (baseline **49**).
+- Frontend: `npx tsc -b` exit 0, `npx vite build` exit 0, `npx vitest run` xanh (baseline **49**, sau Task 2 là **56**).
 - **Không đổi luật chơi. Không đổi hình dáng/animation của 12 nhân vật.**
 - Không đụng `Cell.tsx`, `InteractiveModal.tsx` — code chết.
 - Commit sau mỗi task.
@@ -71,7 +71,8 @@ Task 1 phải xong trước Task 2.
 - Test: `backend/test/logStream.test.ts` (tạo mới)
 
 **Interfaces:**
-- Produces: helper `pushLog(state, msg)` trong `backend/src/game/gameEngine.ts` — đẩy log và cắt trần.
+- Produces: helper `pushLog(state, msg)` trong `backend/src/utils/helpers.ts` — đẩy log và cắt trần.
+  *(Đặt ở `helpers.ts` chứ KHÔNG phải `gameEngine.ts`: các module trong `engine/` cần gọi `pushLog`, mà chúng đã được `gameEngine.ts` import — đặt ở đó sẽ tạo vòng lặp import. `helpers.ts` hiện không import gì nên an toàn.)*
 - Produces: payload broadcast mới `{ gameState, lastEvent, logsFrom, logsTotal }`, trong đó `gameState.logs` **chỉ chứa phần mới**.
 - Produces: hằng số `LOG_CAP = 500` trong `backend/src/game/types.ts`.
 
@@ -159,14 +160,17 @@ Trong `backend/src/game/types.ts`, thêm cuối file:
 export const LOG_CAP = 500;
 ```
 
-Trong `backend/src/game/gameEngine.ts`, thêm sau phần import:
+Trong `backend/src/utils/helpers.ts`, thêm cuối file:
 
 ```ts
-import { LOG_CAP } from './types';
+import { GameState, LOG_CAP } from '../game/types';
 
 /**
  * Đẩy một dòng log và cắt trần.
  * Dùng thay cho state.logs.push() trực tiếp để mảng không phình vô hạn.
+ *
+ * Đặt ở helpers.ts (không phải gameEngine.ts) để các module trong engine/
+ * gọi được mà không tạo vòng lặp import — gameEngine.ts đã import chúng rồi.
  */
 export function pushLog(state: GameState, message: string): void {
   state.logs.push(message);
@@ -175,6 +179,8 @@ export function pushLog(state: GameState, message: string): void {
   }
 }
 ```
+
+Sửa import trong test cho khớp: `import { pushLog } from '../src/utils/helpers';`
 
 - [ ] **Step 5: Chạy test, xác nhận xanh**
 
@@ -215,17 +221,22 @@ function broadcastState(roomCode: string, event: string) {
 }
 ```
 
-- [ ] **Step 7: Người mới vào / rejoin phải nhận đủ log**
+- [ ] **Step 7: Xử lý con trỏ cho `game_started` và `rejoin` — KHÁC NHAU, đọc kỹ**
 
-Tìm mọi chỗ emit `game_started` và `rejoin` trong `backend/src/index.ts`. Những chỗ này gửi **toàn bộ** `gameState` (kèm đủ log) — đúng như hiện tại, **không đổi**. Nhưng phải reset con trỏ để lần broadcast kế tiếp không bỏ sót:
+Hai chỗ này gửi **toàn bộ** `gameState` (kèm đủ log), giữ nguyên không đổi. Nhưng con trỏ thì xử lý **ngược nhau**:
+
+**`game_started` (dòng ~191) — LÀ BROADCAST** (`io.to(...).emit`), mọi người đều nhận đủ log → đẩy con trỏ:
 
 ```ts
-logCursor.set(roomCode.toUpperCase(), room.gameState.logs.length);
+    io.to(roomCode.toUpperCase()).emit('game_started', { gameState: result.gameState });
+    logCursor.set(roomCode.toUpperCase(), result.gameState.logs.length);
 ```
 
-Đặt ngay sau mỗi lần emit toàn bộ state (`game_started`, `rejoin`).
+**`rejoin` (dòng ~633) — LÀ UNICAST** (`socket.emit('rejoined', ...)`), chỉ người vào lại nhận được → **TUYỆT ĐỐI KHÔNG đẩy con trỏ**.
 
-Trong handler `disconnect`/`leaveRoom` khi phòng bị xoá, dọn con trỏ:
+> Nếu đẩy, mọi client **khác** trong phòng sẽ mất vĩnh viễn đoạn log từ con trỏ cũ tới điểm rejoin — họ không hề nhận được gì trong lần unicast đó. Người vào lại đã có đủ log rồi, và logic nối ở FE dùng `logsFrom` làm **chỉ số tuyệt đối** (`prevLogs.slice(0, logsFrom)`) nên tự khớp lại đúng ở lần broadcast kế tiếp — không cần can thiệp.
+
+Trong handler `disconnect`/`leaveRoom` khi phòng bị xoá, dọn con trỏ để không rò bộ nhớ:
 
 ```ts
 logCursor.delete(code);
@@ -254,31 +265,111 @@ git commit -m "perf: broadcast chi gui log moi thay vi ca mang, cat tran 500 don
 ### Task 2: Frontend — nhận log tăng dần
 
 **Files:**
+- Create: `frontend/src/utils/mergeLogs.ts`
+- Create: `frontend/src/utils/mergeLogs.test.ts`
 - Modify: `frontend/src/hooks/useSocket.ts`
 
 **Interfaces:**
 - Consumes: `{ gameState, lastEvent, logsFrom, logsTotal }` từ Task 1.
+- Produces: `mergeLogs(prevLogs: string[], incoming: string[], logsFrom?: number): string[]`
 
-- [ ] **Step 1: Nối log thay vì thay thế**
+> Logic nối log là chỗ dễ sai nhất của cả task (mất dòng / lặp dòng / sai thứ tự) và nằm sâu trong callback socket nên không test trực tiếp được. Vì vậy **tách thành hàm thuần rồi test riêng**, `useSocket` chỉ việc gọi.
+
+- [ ] **Step 1: Viết test đỏ cho `mergeLogs`**
+
+Tạo `frontend/src/utils/mergeLogs.test.ts`:
+
+```ts
+import { describe, it, expect } from 'vitest';
+import { mergeLogs } from './mergeLogs';
+
+describe('mergeLogs', () => {
+  it('logsFrom = 0 → thay toàn bộ (bản đầy đủ từ server)', () => {
+    expect(mergeLogs(['cũ'], ['a', 'b'], 0)).toEqual(['a', 'b']);
+  });
+
+  it('không có logsFrom → thay toàn bộ (server đời cũ)', () => {
+    expect(mergeLogs(['cũ'], ['a', 'b'], undefined)).toEqual(['a', 'b']);
+  });
+
+  it('nối đúng phần mới vào đuôi', () => {
+    expect(mergeLogs(['a', 'b'], ['c', 'd'], 2)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('logsFrom lùi lại thì cắt bớt rồi nối (client đang thừa)', () => {
+    // Client có 4 dòng, server bảo "phần mới bắt đầu từ chỉ số 2"
+    expect(mergeLogs(['a', 'b', 'x', 'y'], ['c', 'd'], 2)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('không lặp dòng khi nhận lại cùng một gói', () => {
+    const once = mergeLogs(['a', 'b'], ['c'], 2);
+    const twice = mergeLogs(once, ['c'], 2);
+    expect(twice).toEqual(['a', 'b', 'c']);
+  });
+
+  it('logsFrom vượt quá độ dài hiện có → nối vào đuôi, không tạo lỗ hổng undefined', () => {
+    const out = mergeLogs(['a'], ['z'], 5);
+    expect(out).toEqual(['a', 'z']);
+    expect(out.every((l) => typeof l === 'string')).toBe(true);
+  });
+
+  it('gói rỗng thì giữ nguyên', () => {
+    expect(mergeLogs(['a', 'b'], [], 2)).toEqual(['a', 'b']);
+  });
+});
+```
+
+- [ ] **Step 2: Chạy test, xác nhận đỏ**
+
+Run: `cd frontend && npx vitest run src/utils/mergeLogs.test.ts`
+Expected: FAIL — không tìm thấy module `mergeLogs`.
+
+- [ ] **Step 3: Implement `mergeLogs`**
+
+Tạo `frontend/src/utils/mergeLogs.ts`:
+
+```ts
+/**
+ * Nối phần log mới từ server vào mảng log đang có ở client.
+ *
+ * Server chỉ gửi phần MỚI kể từ chỉ số `logsFrom` (chỉ số TUYỆT ĐỐI trong
+ * mảng log đầy đủ của server). Nhờ vậy client tự khớp lại được kể cả khi
+ * đang thừa/thiếu — không cần server biết từng client đang ở đâu.
+ */
+export function mergeLogs(
+  prevLogs: string[],
+  incoming: string[],
+  logsFrom?: number,
+): string[] {
+  // Không có chỉ số → server gửi bản đầy đủ, thay thẳng.
+  if (logsFrom === undefined || logsFrom === 0) return incoming;
+
+  // Chỉ số nằm trong tầm → cắt tới đó rồi nối, tự sửa được phần thừa.
+  if (logsFrom <= prevLogs.length) {
+    return [...prevLogs.slice(0, logsFrom), ...incoming];
+  }
+
+  // Chỉ số vượt quá (rớt gói / vào giữa chừng) → nối vào đuôi.
+  // Chấp nhận thiếu đoạn giữa, nhưng KHÔNG được để lỗ hổng undefined.
+  return [...prevLogs, ...incoming];
+}
+```
+
+- [ ] **Step 4: Chạy test, xác nhận xanh**
+
+Run: `cd frontend && npx vitest run src/utils/mergeLogs.test.ts`
+Expected: PASS cả 7 test.
+
+- [ ] **Step 5: Nối log thay vì thay thế**
 
 Trong `frontend/src/hooks/useSocket.ts`, sửa handler `game_state_update`:
 
 ```ts
-socket.on('game_state_update', ({ gameState, lastEvent, logsFrom, logsTotal }) => {
-  setGameState((prev) => {
-    // Server chỉ gửi phần log mới kể từ `logsFrom`. Nối vào mảng đang có.
-    const prevLogs = prev?.logs ?? [];
-    let logs: string[];
-    if (logsFrom === undefined || logsFrom === 0) {
-      logs = gameState.logs;
-    } else if (logsFrom <= prevLogs.length) {
-      logs = [...prevLogs.slice(0, logsFrom), ...gameState.logs];
-    } else {
-      // Lệch (rớt gói / vào giữa chừng) — giữ phần mới, chấp nhận thiếu đoạn giữa
-      logs = [...prevLogs, ...gameState.logs];
-    }
-    return { ...gameState, logs };
-  });
+socket.on('game_state_update', ({ gameState, lastEvent, logsFrom }) => {
+  setGameState((prev) => ({
+    ...gameState,
+    logs: mergeLogs(prev?.logs ?? [], gameState.logs, logsFrom),
+  }));
 
   // Phát âm thanh theo dòng log MỚI NHẤT của lần cập nhật này
   const newLogs = gameState.logs;
@@ -302,23 +393,25 @@ socket.on('game_state_update', ({ gameState, lastEvent, logsFrom, logsTotal }) =
 });
 ```
 
-Lưu ý: `logsTotal` chưa dùng ở bước này nhưng vẫn nhận để sau này phát hiện lệch nếu cần.
+Thêm `import { mergeLogs } from '../utils/mergeLogs';` đầu file.
 
-- [ ] **Step 2: Kiểm tra biên dịch + test**
+Phần phát âm thanh bên dưới **giữ nguyên** và vẫn đọc `gameState.logs` — đó là phần MỚI của lần cập nhật này, đúng thứ cần để chọn tiếng.
+
+- [ ] **Step 6: Kiểm tra biên dịch + test**
 
 Run: `cd frontend && npx tsc -b && npx vite build && npx vitest run`
-Expected: cả ba exit 0 / 49 test xanh.
+Expected: cả ba exit 0, **≥ 56 test xanh** (49 cũ + 7 mới của `mergeLogs`).
 
-- [ ] **Step 3: Kiểm chứng bằng tay (2 tab)**
+- [ ] **Step 7: Kiểm chứng bằng tay (2 tab)**
 
-Run: backend `npm run dev`, frontend `npm run dev`. Mở 2 tab, chơi ~10 lượt.
-Expected: bảng nhật ký hiện **đủ** các dòng theo đúng thứ tự, không mất dòng, không lặp dòng.
+Run: backend `npm run dev`, frontend `npm run dev`. Mở 2 tab, chơi ~10 lượt, rồi **đóng 1 tab và mở lại trong 60s** (kích hoạt `rejoin`).
+Expected: bảng nhật ký ở **cả hai** tab hiện **đủ** các dòng theo đúng thứ tự, không mất dòng, không lặp dòng. Đây chính là chỗ dễ hỏng nhất — `rejoin` là unicast.
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 8: Commit**
 
 ```bash
-git add frontend/src/hooks/useSocket.ts
-git commit -m "perf: FE noi log tang dan thay vi nhan lai ca mang moi lan cap nhat"
+git add frontend/src/utils/mergeLogs.ts frontend/src/utils/mergeLogs.test.ts frontend/src/hooks/useSocket.ts
+git commit -m "perf: FE noi log tang dan qua mergeLogs (co test), thay vi nhan lai ca mang"
 ```
 
 ---
@@ -756,7 +849,7 @@ Expected: ô cờ cập nhật đúng khi mua/xây/cầm cố; quân cờ di chu
 - [ ] **Step 5: Kiểm tra biên dịch + test**
 
 Run: `cd frontend && npx tsc -b && npx vite build && npx vitest run`
-Expected: cả ba exit 0 / 49 test xanh.
+Expected: cả ba exit 0, ≥ 56 test xanh.
 
 - [ ] **Step 6: Commit**
 
@@ -851,7 +944,7 @@ Expected: vào lobby → tạo phòng → bắt đầu → màn xếp lượt �
 - [ ] **Step 6: Kiểm tra biên dịch + test**
 
 Run: `cd frontend && npx tsc -b && npx vite build && npx vitest run`
-Expected: cả ba exit 0 / 49 test xanh.
+Expected: cả ba exit 0, ≥ 56 test xanh.
 
 - [ ] **Step 7: Commit**
 
