@@ -4,6 +4,7 @@ import { BuildModal } from './modals/BuildModal';
 import { GameBoard3D } from './scene3d/GameBoard3D';
 import { useViewport } from '../hooks/useViewport';
 import { BottomSheet } from './mobile/BottomSheet';
+import { ShortfallWarning } from './hud/ShortfallWarning';
 
 import type { GameState, Player, TileMetadata } from '../types/game';
 import boardDataRaw from '../data/board.json';
@@ -405,12 +406,7 @@ export function Board({
             </div>
 
             {/* Cảnh báo thiếu tiền */}
-            {!hasEnoughMoney && (
-              <div className="text-xs font-bold text-red-400 flex items-center justify-center gap-1.5 bg-red-950/20 border border-red-500/15 py-2 px-3 rounded-xl animate-pulse">
-                <ShieldAlert size={16} className="shrink-0" />
-                <span>Không đủ tiền mua! (Thiếu ${tilePrice - (activePlayer?.money || 0)})</span>
-              </div>
-            )}
+            <ShortfallWarning need={tilePrice} have={activePlayer?.money ?? 0} label="để mua" />
 
             {/* Action buttons */}
             <div className="flex gap-4">
@@ -566,7 +562,15 @@ export function Board({
                 Không đủ tiền mặt để thực hiện nghĩa vụ tài chính!
               </p>
             </div>
-            
+
+            {payload?.amount !== undefined && (
+              <ShortfallWarning
+                need={payload.amount}
+                have={activePlayer?.money ?? 0}
+                label="để thanh toán"
+              />
+            )}
+
             <div className="w-full max-w-[240px] py-2.5 px-3.5 bg-slate-950 border border-slate-850 rounded-xl text-[11px] font-mono text-red-350 text-left shrink-0 select-none">
               <div className="flex justify-between">
                 <span>Nợ phạt:</span>
@@ -633,6 +637,7 @@ export function Board({
                   isHost={playerId === hostId}
                   inJail={!!activePlayer?.inJail}
                   hasJailCard={(activePlayer?.getOutOfJailCards || 0) > 0}
+                  playerMoney={activePlayer?.money ?? 0}
                   rollDice={rollDice}
                   buyProperty={buyProperty}
                   endTurn={endTurn}
@@ -731,6 +736,7 @@ export function Board({
               isHost={playerId === hostId}
               inJail={!!activePlayer?.inJail}
               hasJailCard={(activePlayer?.getOutOfJailCards || 0) > 0}
+              playerMoney={activePlayer?.money ?? 0}
               rollDice={rollDice}
               buyProperty={buyProperty}
               endTurn={endTurn}

@@ -1,5 +1,6 @@
 import { Dice5, ArrowRight, Skull, RotateCcw, KeyRound, Ticket, Banknote } from 'lucide-react';
 import type { PendingPayment, ActionRequired } from '../types/game';
+import { ShortfallWarning } from './hud/ShortfallWarning';
 
 interface CenterStageControlsProps {
   isMyTurn: boolean;
@@ -10,6 +11,7 @@ interface CenterStageControlsProps {
   isHost: boolean;
   inJail: boolean;
   hasJailCard: boolean;
+  playerMoney?: number;
   rollDice: () => void;
   buyProperty: () => void;
   endTurn: () => void;
@@ -28,6 +30,7 @@ export function CenterStageControls({
   isHost,
   inJail,
   hasJailCard,
+  playerMoney = 0,
   rollDice,
   endTurn,
   declareBankruptcy,
@@ -140,6 +143,11 @@ export function CenterStageControls({
           <p className="text-[11px] text-red-300 font-extrabold text-center leading-snug">
             Nợ ${pendingPayment.amount.toLocaleString()} mà không đủ tiền mặt!
           </p>
+          <ShortfallWarning
+            need={pendingPayment.amount}
+            have={playerMoney}
+            label="để trả nợ"
+          />
           <button
             onClick={settleFunds}
             className="w-full flex items-center justify-center gap-1.5 bg-emerald-600/30 text-emerald-200 border border-emerald-500/40 hover:bg-emerald-600/40 font-bold py-2 rounded-xl text-xs uppercase tracking-wider transition"

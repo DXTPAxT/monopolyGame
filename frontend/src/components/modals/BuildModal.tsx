@@ -1,6 +1,7 @@
 import { Hammer, Check } from 'lucide-react';
 import type { GameState, TileMetadata } from '../../types/game';
 import boardDataRaw from '../../data/board.json';
+import { ShortfallWarning } from '../hud/ShortfallWarning';
 
 const boardData = boardDataRaw as TileMetadata[];
 
@@ -71,8 +72,6 @@ export function BuildModal({ tileId, gameState, onBuild, onDone }: BuildModalPro
     disabledReason = wouldBuildHotel
       ? 'Kho khách sạn đã hết — không còn khách sạn nào để xây'
       : 'Kho nhà đã hết — không còn nhà nào để xây';
-  } else if (activePlayer.money < housePrice) {
-    disabledReason = `Không đủ tiền (thiếu $${housePrice - activePlayer.money})`;
   }
 
   const GROUP_COLOR: Record<string, string> = {
@@ -127,6 +126,9 @@ export function BuildModal({ tileId, gameState, onBuild, onDone }: BuildModalPro
             {disabledReason}
           </p>
         )}
+
+        {/* Cảnh báo thiếu tiền */}
+        <ShortfallWarning need={housePrice} have={activePlayer.money} label="để xây" />
 
         {/* Nút hành động */}
         <div className="flex gap-2 pt-1">
