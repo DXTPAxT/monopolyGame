@@ -112,6 +112,7 @@ export interface HouseRules {
   turnTimerSec: number | null; // null = tắt
   allowJailDoublesContinue: boolean; // true = ra tù bằng đôi vẫn được tung lại (house rule, mặc định false = luật chuẩn)
   sellDeedOutright: boolean;         // true = bán đứt sổ đỏ (80%, không chuộc) thay cho cầm cố
+  airportMode: boolean;              // true = ô 20 thành sân bay thay Bãi Đỗ Xe
 }
 export interface RoomSettings {
   startingMoney: number;
@@ -130,6 +131,7 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
     turnTimerSec: null,
     allowJailDoublesContinue: false,
     sellDeedOutright: false,
+    airportMode: true,
   },
   boardSkin: 'neon',
   diceSkin: 'neon',
@@ -147,6 +149,7 @@ export type ModalType =
   | 'build_houses'
   | 'go_landing'
   | 'mortgage'
+  | 'airport'
   | null;
 
 export interface ModalPayload {
@@ -155,6 +158,8 @@ export interface ModalPayload {
   ownerId?: string;
   cardText?: string;
   toPlayerId?: string | 'bank';
+  validTargets?: number[];
+  airportFee?: number;
 }
 
 export type ActionRequired =
@@ -168,7 +173,8 @@ export type ActionRequired =
   | 'upgrade_hotel_decision'
   | 'go_landing_decision'
   | 'jail_options'
-  | 'must_raise_funds';
+  | 'must_raise_funds'
+  | 'airport_choice';
 
 // ---- Pha xếp thứ tự lượt ----
 export type GamePhase = 'turn_order' | 'playing';
