@@ -23,6 +23,18 @@ export function BuildModal({ tileId, gameState, onBuild, onDone }: BuildModalPro
   const houses = tileState.houses;
   const ownerVisits = tileState.ownerVisits;
 
+  // Kho nhà/khách sạn toàn bàn — phải khớp HOUSE_TOTAL/HOTEL_TOTAL của backend
+  const HOUSE_TOTAL = 64;
+  const HOTEL_TOTAL = 24;
+  let housesUsed = 0;
+  let hotelsUsed = 0;
+  for (const ts of gameState.tiles) {
+    if (ts.hotel) hotelsUsed += 1;
+    else housesUsed += ts.houses;
+  }
+  const housesLeft = HOUSE_TOTAL - housesUsed;
+  const hotelsLeft = HOTEL_TOTAL - hotelsUsed;
+
   // Xác định cấp hiện tại
   const buildingLabel = isHotel
     ? 'Khách Sạn'
@@ -39,11 +51,14 @@ export function BuildModal({ tileId, gameState, onBuild, onDone }: BuildModalPro
   // Nút Xây bị vô hiệu hóa khi:
   // 1. Đã có khách sạn (đạt tối đa)
   // 2. Đang có 4 nhà và ownerVisits < 2 (chưa mở khóa khách sạn)
-  // 3. Không đủ tiền
+  // 3. Kho nhà/khách sạn đã hết
+  // 4. Không đủ tiền
   const wouldBuildHotel = houses === 4 && !isHotel;
+  const outOfStock = wouldBuildHotel ? hotelsLeft <= 0 : housesLeft <= 0;
   const buildDisabled =
     isHotel ||
     (wouldBuildHotel && ownerVisits < 2) ||
+    outOfStock ||
     activePlayer.money < housePrice;
 
   // Hiển thị lý do vô hiệu hóa
@@ -52,6 +67,10 @@ export function BuildModal({ tileId, gameState, onBuild, onDone }: BuildModalPro
     disabledReason = 'Đã đạt mức tối đa (Khách Sạn)';
   } else if (wouldBuildHotel && ownerVisits < 2) {
     disabledReason = 'Cần đáp lần 2 mới lên Khách Sạn được';
+  } else if (outOfStock) {
+    disabledReason = wouldBuildHotel
+      ? 'Kho khách sạn đã hết — không còn khách sạn nào để xây'
+      : 'Kho nhà đã hết — không còn nhà nào để xây';
   } else if (activePlayer.money < housePrice) {
     disabledReason = `Không đủ tiền (thiếu $${housePrice - activePlayer.money})`;
   }
@@ -131,6 +150,8 @@ export function BuildModal({ tileId, gameState, onBuild, onDone }: BuildModalPro
         {/* Giá nhà gợi ý */}
         <p className="text-[11px] text-slate-600 text-center">
           Giá mỗi cấp: ${housePrice.toLocaleString()} &nbsp;·&nbsp; Lần đáp thứ {ownerVisits}
+          <br />
+          Kho còn: {housesLeft} nhà · {hotelsLeft} khách sạn
         </p>
       </div>
     </div>
