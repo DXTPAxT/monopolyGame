@@ -35,6 +35,10 @@ export const EVENTS = {
     MORTGAGE_TILE: 'mortgage_tile',
     UNMORTGAGE_TILE: 'unmortgage_tile',
 
+    // Ô Máy Bay
+    TAKE_FLIGHT: 'take_flight',
+    SKIP_FLIGHT: 'skip_flight',
+
     // Từ chối mua (không còn đấu giá)
     DECLINE_BUY: 'decline_buy',
 
@@ -150,6 +154,15 @@ export interface UnmortgagePayload {
 }
 
 export interface DeclineBuyPayload {
+  roomCode: string;
+}
+
+export interface TakeFlightPayload {
+  roomCode: string;
+  tileId: number;
+}
+
+export interface SkipFlightPayload {
   roomCode: string;
 }
 

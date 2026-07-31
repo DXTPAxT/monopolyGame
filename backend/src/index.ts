@@ -28,6 +28,8 @@ import {
   passBuy,
   finishBuild,
   confirmLanding,
+  takeFlight,
+  skipFlight,
 } from './game/gameEngine';
 import { rollForTurnOrder } from './game/engine/turnOrder';
 import { RoomSettings } from './game/types';
@@ -266,6 +268,39 @@ io.on('connection', (socket) => {
       return;
     }
 
+    broadcastState(roomCode, event);
+  });
+
+  // 6c. Ô Máy Bay — bay tới ô đã chọn
+  socket.on('take_flight', ({ roomCode, tileId }) => {
+    const room = getRoom(roomCode);
+    if (!room || !room.gameState) return;
+
+    const activePlayer = room.gameState.players[room.gameState.activePlayerIndex];
+    if (activePlayer.id !== socket.id) {
+      socket.emit('error_message', { message: 'Không phải lượt chơi của bạn!' });
+      return;
+    }
+
+    const { state, event, ok } = takeFlight(room.gameState, tileId);
+    room.gameState = state;
+    if (!ok) {
+      socket.emit('error_message', { message: event });
+      return;
+    }
+    broadcastState(roomCode, event);
+  });
+
+  // 6d. Ô Máy Bay — từ chối bay
+  socket.on('skip_flight', ({ roomCode }) => {
+    const room = getRoom(roomCode);
+    if (!room || !room.gameState) return;
+
+    const activePlayer = room.gameState.players[room.gameState.activePlayerIndex];
+    if (activePlayer.id !== socket.id) return;
+
+    const { state, event } = skipFlight(room.gameState);
+    room.gameState = state;
     broadcastState(roomCode, event);
   });
 

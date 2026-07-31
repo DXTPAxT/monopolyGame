@@ -22,6 +22,7 @@ import { declareBankruptcy as bankruptcyModule, settleDebt as settleDebtModule, 
 import { endTurn as endTurnModule } from './engine/turn';
 import { checkInstantWin } from './engine/winConditions';
 import { createTurnOrder } from './engine/turnOrder';
+import { airportTargets, flyTo, AIRPORT_FEE } from './engine/airport';
 
 const boardData = boardDataRaw as TileMetadata[];
 
@@ -255,6 +256,14 @@ export function announceTileLanding(
     }
 
     case 'parking': {
+      // House rule airportMode: ô 20 thành sân bay, trả vé để bay tới đất trống / đất của mình.
+      if (state.settings.houseRules.airportMode) {
+        const targets = airportTargets(state, player.id);
+        state.currentActionRequired = 'airport_choice';
+        state.activeModal = 'airport';
+        state.modalPayload = { tileId: tile.id, validTargets: targets, airportFee: AIRPORT_FEE };
+        break;
+      }
       // Hũ jackpot là thưởng thụ động (không cần quyết định) → cộng ngay, không hoãn.
       // Tránh kẹt UI vì 'go_landing' không có modal render ở Board.tsx.
       if (state.settings.houseRules.freeParkingJackpot && state.freeParkingPot > 0) {
@@ -440,6 +449,36 @@ export function passBuy(state: GameState): { state: GameState; event: string } {
 export function finishBuild(state: GameState): { state: GameState; event: string } {
   clearModals(state);
   return { state, event: 'Kết thúc xây dựng.' };
+}
+
+// ---------- Ô Máy Bay ----------
+
+/** Trả vé và bay tới `tileId`, rồi xử lý ô đích như đáp thường. */
+export function takeFlight(state: GameState, tileId: number): { state: GameState; event: string; ok: boolean } {
+  if (state.currentActionRequired !== 'airport_choice') {
+    return { state, event: 'Bạn không ở sân bay lúc này.', ok: false };
+  }
+  const player = state.players[state.activePlayerIndex];
+  const res = flyTo(state, tileId);
+  if (!res.ok) {
+    return { state, event: res.error || 'Không thể bay.', ok: false };
+  }
+  res.events.forEach((e) => state.logs.push(e));
+
+  // Xử lý ô đích y như đáp thường: đất trống → modal mua, đất mình → modal xây
+  clearModals(state);
+  announceTileLanding(state, player, getTile(tileId));
+
+  return { state, event: res.events[0], ok: true };
+}
+
+/** Từ chối bay — đóng modal sân bay. */
+export function skipFlight(state: GameState): { state: GameState; event: string; ok: boolean } {
+  const player = state.players[state.activePlayerIndex];
+  clearModals(state);
+  const event = `${player.name} không đi máy bay.`;
+  state.logs.push(event);
+  return { state, event, ok: true };
 }
 
 /** @deprecated GO chuẩn $200 — giữ để tương thích socket. Xây khách sạn nay qua buildHouse. */
