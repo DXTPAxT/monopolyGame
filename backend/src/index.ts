@@ -89,6 +89,19 @@ function armTurnTimer(roomCode: string) {
   turnTimers.set(code, timer);
 }
 
+/**
+ * Phát state cho cả phòng VÀ lùi hạn giờ lượt.
+ * Timer nay tính theo "không hoạt động", không phải "từ đầu lượt" — nhờ vậy
+ * người đang bấm xây/mua không bị cắt lượt giữa chừng.
+ */
+function broadcastState(roomCode: string, event: string) {
+  const code = roomCode.toUpperCase();
+  const room = getRoom(code);
+  if (!room || !room.gameState) return;
+  io.to(code).emit('game_state_update', { gameState: room.gameState, lastEvent: event });
+  armTurnTimer(code);
+}
+
 io.on('connection', (socket) => {
   console.log(`User connected: ${socket.id}`);
 
@@ -191,7 +204,7 @@ io.on('connection', (socket) => {
     const { state, event } = rollDiceAndMove(room.gameState);
     room.gameState = state;
 
-    io.to(roomCode.toUpperCase()).emit('game_state_update', { gameState: room.gameState, lastEvent: event });
+    broadcastState(roomCode, event);
   });
 
   // 5. Mua đất
@@ -213,7 +226,7 @@ io.on('connection', (socket) => {
     const { state, event } = buyProperty(room.gameState);
     room.gameState = state;
 
-    io.to(roomCode.toUpperCase()).emit('game_state_update', { gameState: room.gameState, lastEvent: event });
+    broadcastState(roomCode, event);
   });
 
   // 6. Xây nhà / Nâng cấp đất
@@ -227,10 +240,15 @@ io.on('connection', (socket) => {
       return;
     }
 
-    const { state, event } = buildHouse(room.gameState, tileId);
+    const { state, event, ok } = buildHouse(room.gameState, tileId);
     room.gameState = state;
 
-    io.to(roomCode.toUpperCase()).emit('game_state_update', { gameState: room.gameState, lastEvent: event });
+    if (!ok) {
+      socket.emit('error_message', { message: event });
+      return;
+    }
+
+    broadcastState(roomCode, event);
   });
 
   // 6b. Nâng cấp Khách Sạn (khi đi vào ô có 3 nhà)
@@ -247,7 +265,7 @@ io.on('connection', (socket) => {
     const { state, event } = upgradeHotel(room.gameState);
     room.gameState = state;
 
-    io.to(roomCode.toUpperCase()).emit('game_state_update', { gameState: room.gameState, lastEvent: event });
+    broadcastState(roomCode, event);
   });
 
   socket.on('pass_upgrade_hotel', ({ roomCode }) => {
@@ -264,7 +282,7 @@ io.on('connection', (socket) => {
     const event = `${activePlayer.name} từ chối nâng cấp lên Khách Sạn.`;
     room.gameState.logs.push(event);
 
-    io.to(roomCode.toUpperCase()).emit('game_state_update', { gameState: room.gameState, lastEvent: event });
+    broadcastState(roomCode, event);
   });
 
   // 6c. Chọn phần thưởng khi dừng chân ô Start (GO)
@@ -281,7 +299,7 @@ io.on('connection', (socket) => {
     const { state, event } = handleGoBonus(room.gameState, choiceType, tileId);
     room.gameState = state;
 
-    io.to(roomCode.toUpperCase()).emit('game_state_update', { gameState: room.gameState, lastEvent: event });
+    broadcastState(roomCode, event);
   });
 
   // 7. Kết thúc lượt
@@ -298,8 +316,7 @@ io.on('connection', (socket) => {
     const { state, event } = endTurn(room.gameState);
     room.gameState = state;
 
-    io.to(roomCode.toUpperCase()).emit('game_state_update', { gameState: room.gameState, lastEvent: event });
-    armTurnTimer(roomCode);
+    broadcastState(roomCode, event);
   });
 
   // 7b. Xác nhận hậu quả đáp ô (confirm_landing)
@@ -315,9 +332,8 @@ io.on('connection', (socket) => {
 
     const { state, event } = confirmLanding(room.gameState);
     room.gameState = state;
-    io.to(roomCode.toUpperCase()).emit('game_state_update', { gameState: room.gameState, lastEvent: event });
-    // confirmLanding có thể tự kết thúc lượt (đổi người chơi) → lên lại đồng hồ lượt như end_turn.
-    armTurnTimer(roomCode);
+    // confirmLanding có thể tự kết thúc lượt (đổi người chơi) → broadcastState lùi lại đồng hồ lượt như end_turn.
+    broadcastState(roomCode, event);
   });
 
   // 8. Tuyên bố phá sản
@@ -339,7 +355,7 @@ io.on('connection', (socket) => {
     const { state, event } = declareBankruptcy(room.gameState);
     room.gameState = state;
 
-    io.to(roomCode.toUpperCase()).emit('game_state_update', { gameState: room.gameState, lastEvent: event });
+    broadcastState(roomCode, event);
   });
 
   // 9. Gửi tin nhắn chat
@@ -389,13 +405,6 @@ io.on('connection', (socket) => {
   // WS-2: Handlers cho cơ chế mới (quản lý tài sản, đấu giá, giao dịch)
   // ============================================================
 
-  const broadcast = (roomCode: string, event: string) => {
-    const room = getRoom(roomCode);
-    if (room?.gameState) {
-      io.to(roomCode.toUpperCase()).emit('game_state_update', { gameState: room.gameState, lastEvent: event });
-    }
-  };
-
   // Yêu cầu là người chơi đang tới lượt (cho các hành động trong lượt)
   const requireActive = (roomCode: string) => {
     const room = getRoom(roomCode);
@@ -411,40 +420,56 @@ io.on('connection', (socket) => {
   // --- Quản lý tài sản (cho phép trong lượt của mình) ---
   socket.on('sell_house', ({ roomCode, tileId }) => {
     const room = requireActive(roomCode); if (!room) return;
-    const { event } = sellHouse(room.gameState!, tileId);
-    broadcast(roomCode, event);
+    const { event, ok } = sellHouse(room.gameState!, tileId);
+    if (!ok) {
+      socket.emit('error_message', { message: event });
+      return;
+    }
+    broadcastState(roomCode, event);
   });
 
   socket.on('mortgage_tile', ({ roomCode, tileId }) => {
     const room = requireActive(roomCode); if (!room) return;
-    const { event } = mortgageTile(room.gameState!, tileId);
-    broadcast(roomCode, event);
+    const { event, ok } = mortgageTile(room.gameState!, tileId);
+    if (!ok) {
+      socket.emit('error_message', { message: event });
+      return;
+    }
+    broadcastState(roomCode, event);
   });
 
   socket.on('unmortgage_tile', ({ roomCode, tileId }) => {
     const room = requireActive(roomCode); if (!room) return;
-    const { event } = unmortgageTile(room.gameState!, tileId);
-    broadcast(roomCode, event);
+    const { event, ok } = unmortgageTile(room.gameState!, tileId);
+    if (!ok) {
+      socket.emit('error_message', { message: event });
+      return;
+    }
+    broadcastState(roomCode, event);
   });
 
   socket.on('sell_deed', ({ roomCode, tileId }) => {
     const room = requireActive(roomCode); if (!room) return;
-    const { event } = sellDeedTile(room.gameState!, tileId);
-    broadcast(roomCode, event);
+    const { event, ok } = sellDeedTile(room.gameState!, tileId);
+    if (!ok) {
+      socket.emit('error_message', { message: event });
+      return;
+    }
+    broadcastState(roomCode, event);
   });
 
   // --- Ra tù chủ động ---
   socket.on('jail_action', ({ roomCode, method }: { roomCode: string; method: 'pay' | 'use_card' }) => {
     const room = requireActive(roomCode); if (!room) return;
     const { event } = leaveJail(room.gameState!, method);
-    broadcast(roomCode, event);
+    broadcastState(roomCode, event);
   });
 
   // --- Gom tiền trả nợ (sau khi bán/cầm cố) ---
   socket.on('settle_funds', ({ roomCode }) => {
     const room = requireActive(roomCode); if (!room) return;
     const { event } = settleRaisedFunds(room.gameState!);
-    broadcast(roomCode, event);
+    broadcastState(roomCode, event);
   });
 
   // --- Từ chối mua → ô vẫn thuộc ngân hàng (không đấu giá) ---
@@ -455,14 +480,14 @@ io.on('connection', (socket) => {
       return;
     }
     const { event } = passBuy(room.gameState!);
-    broadcast(roomCode, event);
+    broadcastState(roomCode, event);
   });
 
   // --- Kết thúc xây nhà (đóng modal build) ---
   socket.on('finish_build', ({ roomCode }) => {
     const room = requireActive(roomCode); if (!room) return;
     const { event } = finishBuild(room.gameState!);
-    broadcast(roomCode, event);
+    broadcastState(roomCode, event);
   });
 
   // --- Cấu hình phòng (host) & chọn skin ---

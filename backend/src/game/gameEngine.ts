@@ -415,13 +415,13 @@ export function buyProperty(state: GameState): { state: GameState; event: string
 
 // ---------- Build (anytime in your turn) ----------
 
-export function buildHouse(state: GameState, tileId: number): { state: GameState; event: string } {
+export function buildHouse(state: GameState, tileId: number): { state: GameState; event: string; ok: boolean } {
   const res = buildHouseModule(state, tileId);
   if (!res.ok) {
-    return { state, event: res.error || 'Không thể xây dựng.' };
+    return { state, event: res.error || 'Không thể xây dựng.', ok: false };
   }
   res.events.forEach((e) => state.logs.push(e));
-  return { state, event: res.events[0] };
+  return { state, event: res.events[0], ok: true };
 }
 
 /** Từ chối mua → ô vẫn thuộc ngân hàng (không còn đấu giá). */
@@ -510,37 +510,37 @@ export function declareBankruptcy(state: GameState): { state: GameState; event: 
 // WS-2 facade: quản lý tài sản, đấu giá, giao dịch, ra tù chủ động
 // ============================================================
 
-export function sellHouse(state: GameState, tileId: number): { state: GameState; event: string } {
+export function sellHouse(state: GameState, tileId: number): { state: GameState; event: string; ok: boolean } {
   const res = sellHouseModule(state, tileId);
-  if (!res.ok) return { state, event: res.error || 'Không thể bán công trình.' };
+  if (!res.ok) return { state, event: res.error || 'Không thể bán công trình.', ok: false };
   res.events.forEach((e) => state.logs.push(e));
-  return { state, event: res.events[0] };
+  return { state, event: res.events[0], ok: true };
 }
 
-export function mortgageTile(state: GameState, tileId: number): { state: GameState; event: string } {
+export function mortgageTile(state: GameState, tileId: number): { state: GameState; event: string; ok: boolean } {
   const res = mortgageModule(state, tileId);
-  if (!res.ok) return { state, event: res.error || 'Không thể cầm cố.' };
+  if (!res.ok) return { state, event: res.error || 'Không thể cầm cố.', ok: false };
   res.events.forEach((e) => state.logs.push(e));
-  return { state, event: res.events[0] };
+  return { state, event: res.events[0], ok: true };
 }
 
-export function unmortgageTile(state: GameState, tileId: number): { state: GameState; event: string } {
+export function unmortgageTile(state: GameState, tileId: number): { state: GameState; event: string; ok: boolean } {
   const res = unmortgageModule(state, tileId);
-  if (!res.ok) return { state, event: res.error || 'Không thể chuộc.' };
+  if (!res.ok) return { state, event: res.error || 'Không thể chuộc.', ok: false };
   res.events.forEach((e) => state.logs.push(e));
-  return { state, event: res.events[0] };
+  return { state, event: res.events[0], ok: true };
 }
 
 /** Bán đứt sổ đỏ (chỉ khi house rule sellDeedOutright bật): nhận 80%, ô về ngân hàng. */
-export function sellDeedTile(state: GameState, tileId: number): { state: GameState; event: string } {
+export function sellDeedTile(state: GameState, tileId: number): { state: GameState; event: string; ok: boolean } {
   if (!state.settings.houseRules.sellDeedOutright) {
-    return { state, event: 'Chế độ bán đứt sổ đỏ chưa được bật.' };
+    return { state, event: 'Chế độ bán đứt sổ đỏ chưa được bật.', ok: false };
   }
   const res = sellDeedModule(state, tileId);
-  if (!res.ok) return { state, event: res.error || 'Không thể bán đứt.' };
+  if (!res.ok) return { state, event: res.error || 'Không thể bán đứt.', ok: false };
   res.events.forEach((e) => state.logs.push(e));
   // Bán đứt có thể giúp đủ tiền trả nợ đang treo
-  return { state, event: res.events[0] };
+  return { state, event: res.events[0], ok: true };
 }
 
 /** Người chơi đang ở tù chủ động trả $50 hoặc dùng thẻ để ra tù (rồi tự tung như thường). */
