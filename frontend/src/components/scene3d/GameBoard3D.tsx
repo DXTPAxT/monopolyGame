@@ -772,6 +772,57 @@ function ResponsiveCamera() {
   return null;
 }
 
+/**
+ * Điều tiết nhịp vẽ. Quân cờ có animation nhấp nhô vĩnh viễn nên không thể
+ * dùng frameloop="demand" trần trụi (quân sẽ đứng hình) — thay vào đó tự gọi
+ * invalidate() theo nhịp: 60fps khi có gì đang chuyển động, 30fps khi rảnh,
+ * và dừng hẳn khi tab bị ẩn.
+ */
+function FrameGovernor({ active }: { active: boolean }) {
+  const invalidate = useThree((s) => s.invalidate);
+
+  useEffect(() => {
+    let raf = 0;
+    let last = 0;
+    let stopped = false;
+
+    const tick = (now: number) => {
+      if (stopped) return;
+      const minGap = active ? 0 : 1000 / 30; // rảnh thì 30fps
+      if (now - last >= minGap) {
+        last = now;
+        invalidate();
+      }
+      raf = requestAnimationFrame(tick);
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        stopped = true;
+        cancelAnimationFrame(raf);
+      } else {
+        stopped = false;
+        last = 0;
+        // Quay lại tab: vẽ ngay lập tức thay vì đợi tick kế tiếp,
+        // tránh người dùng thấy khung hình cũ/đen trong chốc lát.
+        invalidate();
+        raf = requestAnimationFrame(tick);
+      }
+    };
+
+    if (!document.hidden) raf = requestAnimationFrame(tick);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      stopped = true;
+      cancelAnimationFrame(raf);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [active, invalidate]);
+
+  return null;
+}
+
 // ─── Main Component 3D Board Canvas ─────────────────────────────────────────
 export function GameBoard3D({
   gameState,
@@ -787,6 +838,7 @@ export function GameBoard3D({
   getCurrentRent,
   dice,
   localDiceRolling,
+  isAnimationDone,
   hudContent,
 }: GameBoard3DProps) {
   const boardTheme = getBoardTheme(gameState.settings?.boardSkin);
@@ -803,12 +855,16 @@ export function GameBoard3D({
   return (
     <div className="w-full h-full relative select-none">
       <Canvas
+        frameloop="demand"
         dpr={[1, 1.5]}
         shadows={false}
         camera={{ position: [0, 10, 12], fov: 50 }}
         gl={{ antialias: false, alpha: true, powerPreference: 'high-performance' }}
         style={{ width: '100%', height: '100%', outline: 'none' }}
       >
+        {/* isAnimationDone đã bao gồm sẵn: xúc xắc đang lăn, đang lật kết quả,
+            và quân đang di chuyển (xem Board.tsx). Không cần lặp lại các cờ đó. */}
+        <FrameGovernor active={!isAnimationDone} />
         <ResponsiveCamera />
         {/* ─── BRIGHT Lighting ─── */}
         <ambientLight intensity={1.2} />
