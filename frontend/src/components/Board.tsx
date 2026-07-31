@@ -11,8 +11,6 @@ import {
   playTokenMoveSound,
   playDiceRollingSound,
   playBuyPropertySound,
-  playBuildHouseSound,
-  playBuildHotelSound,
   playDrawCardSound,
   playJailSound,
   playTurnStartSound,
@@ -337,19 +335,7 @@ export function Board({
           <BuildModal
             tileId={buildTileId}
             gameState={gameState}
-            onBuild={(tileId) => {
-              const tileState = gameState.tiles.find((t) => t.id === tileId);
-              if (tileState) {
-                if (tileState.houses === 4) {
-                  playBuildHotelSound();
-                } else {
-                  playBuildHouseSound();
-                }
-              } else {
-                playBuildHouseSound();
-              }
-              buildHouse(tileId);
-            }}
+            onBuild={(tileId) => buildHouse(tileId)}
             onDone={finishBuild}
           />
         );
