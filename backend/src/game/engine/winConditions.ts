@@ -7,6 +7,7 @@
 // ============================================================
 import { GameState } from '../types';
 import { countFullGroups, BOARD_SIDES, RAILROAD_IDS } from '../board';
+import { pushLog } from '../../utils/helpers';
 
 export const GROUPS_TO_WIN = 3;
 
@@ -39,7 +40,7 @@ export function checkInstantWin(state: GameState): { gameOver: boolean; winnerId
 
     if (reason) {
       state.winnerId = p.id;
-      state.logs.push(`[KẾT THÚC] ${p.name} chiến thắng nhờ ${reason}!`);
+      pushLog(state, `[KẾT THÚC] ${p.name} chiến thắng nhờ ${reason}!`);
       return { gameOver: true, winnerId: p.id };
     }
   }

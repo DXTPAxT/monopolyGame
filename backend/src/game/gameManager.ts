@@ -1,5 +1,5 @@
 import { Room, Player, GameState, DEFAULT_ROOM_SETTINGS } from './types';
-import { generateRoomCode, getPlayerColor } from '../utils/helpers';
+import { generateRoomCode, getPlayerColor, pushLog } from '../utils/helpers';
 import { initializeGame, declareBankruptcy } from './gameEngine';
 import { removeFromTurnOrder } from './engine/turnOrder';
 
@@ -173,13 +173,13 @@ export function leaveRoom(socketId: string): {
   if (room.gameStarted && room.gameState && playerIndex !== -1) {
     if (room.gameState.phase === 'turn_order') {
       // Chưa vào trận thật — loại khỏi pha xếp lượt, KHÔNG tuyên bố phá sản
-      room.gameState.logs.push(`[KẾT NỐI] ${playerWhoLeftName} đã thoát khi đang chọn thứ tự lượt.`);
+      pushLog(room.gameState, `[KẾT NỐI] ${playerWhoLeftName} đã thoát khi đang chọn thứ tự lượt.`);
       removeFromTurnOrder(room.gameState, socketId);
       gameStateUpdate = room.gameState;
     } else {
       const playerInGame = room.gameState.players.find(p => p.id === socketId);
       if (playerInGame && !playerInGame.isBankrupt) {
-        room.gameState.logs.push(`[KẾT NỐI] ${playerWhoLeftName} đã thoát khỏi phòng.`);
+        pushLog(room.gameState, `[KẾT NỐI] ${playerWhoLeftName} đã thoát khỏi phòng.`);
 
         // Chuyển lượt tạm thời về người vừa thoát để thực hiện phá sản tự động
         const activeIdx = room.gameState.players.findIndex(p => p.id === socketId);

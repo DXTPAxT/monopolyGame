@@ -34,6 +34,7 @@ import {
 import { rollForTurnOrder } from './game/engine/turnOrder';
 import { RoomSettings } from './game/types';
 import { ReconnectRegistry } from './realtime/reconnect';
+import { pushLog } from './utils/helpers';
 
 const reconnectRegistry = new ReconnectRegistry();
 const GRACE_MS = 60_000;
@@ -42,6 +43,9 @@ const GRACE_MS = 60_000;
 const turnTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const graceTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const socketToToken = new Map<string, string>();
+
+/** roomCode -> số dòng log đã broadcast cho phòng đó. */
+const logCursor = new Map<string, number>();
 
 const app = express();
 app.use(cors());
@@ -104,7 +108,20 @@ function broadcastState(roomCode: string, event: string) {
   const code = roomCode.toUpperCase();
   const room = getRoom(code);
   if (!room || !room.gameState) return;
-  io.to(code).emit('game_state_update', { gameState: room.gameState, lastEvent: event });
+
+  const total = room.gameState.logs.length;
+  const sent = logCursor.get(code) ?? 0;
+  // Nếu server đã cắt trần thì `sent` có thể lớn hơn total — gửi lại từ đầu.
+  const from = sent > total ? 0 : sent;
+
+  io.to(code).emit('game_state_update', {
+    // Chỉ kèm phần log MỚI; FE tự nối vào mảng cục bộ.
+    gameState: { ...room.gameState, logs: room.gameState.logs.slice(from) },
+    lastEvent: event,
+    logsFrom: from,
+    logsTotal: total,
+  });
+  logCursor.set(code, total);
   armTurnTimer(code);
 }
 
@@ -189,6 +206,7 @@ io.on('connection', (socket) => {
     }
 
     io.to(roomCode.toUpperCase()).emit('game_started', { gameState: result.gameState });
+    logCursor.set(roomCode.toUpperCase(), result.gameState.logs.length);
     armTurnTimer(roomCode);
     console.log(`Game started in Room ${roomCode.toUpperCase()}`);
   });
@@ -203,7 +221,7 @@ io.on('connection', (socket) => {
       socket.emit('error_message', { message: res.error || 'Không thể tung lúc này.' });
       return;
     }
-    res.events.forEach((e) => room.gameState!.logs.push(e));
+    res.events.forEach((e) => pushLog(room.gameState!, e));
     broadcastState(roomCode, res.events[res.events.length - 1]);
   });
 
@@ -333,7 +351,7 @@ io.on('connection', (socket) => {
     room.gameState.modalPayload = null;
 
     const event = `${activePlayer.name} từ chối nâng cấp lên Khách Sạn.`;
-    room.gameState.logs.push(event);
+    pushLog(room.gameState, event);
 
     broadcastState(roomCode, event);
   });
@@ -653,7 +671,7 @@ io.on('connection', (socket) => {
         const p = liveRoom.gameState.players.find((pp) => pp.id === socket.id);
         if (p && !p.isBankrupt) {
           reconnectRegistry.markDisconnected(token, Date.now());
-          liveRoom.gameState.logs.push(`${p.name} mất kết nối — chờ tối đa ${GRACE_MS / 1000}s để vào lại...`);
+          pushLog(liveRoom.gameState, `${p.name} mất kết nối — chờ tối đa ${GRACE_MS / 1000}s để vào lại...`);
           io.to(liveRoom.roomCode).emit('game_state_update', { gameState: liveRoom.gameState, lastEvent: `${p.name} mất kết nối.` });
           const t = setTimeout(() => {
             reconnectRegistry.remove(token);
@@ -666,6 +684,9 @@ io.on('connection', (socket) => {
               if (res.gameStateUpdate) {
                 io.to(res.roomCode).emit('game_state_update', { gameState: res.gameStateUpdate, lastEvent: 'Người chơi rớt mạng quá lâu, tự động phá sản.' });
               }
+            } else if (res && res.roomEmpty) {
+              // Phòng đã bị xoá — dọn con trỏ log để không rò bộ nhớ.
+              logCursor.delete(res.roomCode);
             }
           }, GRACE_MS);
           graceTimers.set(token, t);
@@ -690,6 +711,9 @@ io.on('connection', (socket) => {
             lastEvent: `Một người chơi đã mất kết nối và tự động tuyên bố phá sản.`
           });
         }
+      } else {
+        // Phòng đã bị xoá — dọn con trỏ log để không rò bộ nhớ.
+        logCursor.delete(roomCode);
       }
     }
   });

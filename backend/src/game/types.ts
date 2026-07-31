@@ -238,3 +238,6 @@ export interface Room {
   gameState: GameState | null;
   settings: RoomSettings;
 }
+
+/** Trần số dòng log server giữ cho mỗi ván (chống rò bộ nhớ ở ván siêu dài). */
+export const LOG_CAP = 500;
