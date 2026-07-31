@@ -106,5 +106,7 @@ export function removeFromTurnOrder(state: GameState, playerId: string): void {
   const to = state.turnOrder;
   to.pending = to.pending.filter((id) => id !== playerId);
   to.rolls = to.rolls.filter((r) => r.playerId !== playerId);
-  if (to.pending.length === 0) resolveTurnOrder(state);
+  // Người đã rời phòng không còn tham gia xếp hạng
+  state.players = state.players.filter((p) => p.id !== playerId);
+  if (to.pending.length === 0 && state.players.length > 0) resolveTurnOrder(state);
 }

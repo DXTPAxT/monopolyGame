@@ -29,6 +29,7 @@ import {
   finishBuild,
   confirmLanding,
 } from './game/gameEngine';
+import { rollForTurnOrder } from './game/engine/turnOrder';
 import { RoomSettings } from './game/types';
 import { ReconnectRegistry } from './realtime/reconnect';
 
@@ -65,6 +66,9 @@ function armTurnTimer(roomCode: string) {
 
   const room = getRoom(code);
   if (!room || !room.gameState || room.gameState.winnerId) return;
+  // Pha xếp thứ tự lượt không có "lượt" để đếm giờ — arm timer ở đây
+  // sẽ khiến server tự tung + kết thúc lượt giữa lúc mọi người đang chọn thứ tự.
+  if (room.gameState.phase !== 'playing') return;
   const sec = room.gameState.settings.houseRules.turnTimerSec;
   if (!sec) return;
 
@@ -185,6 +189,20 @@ io.on('connection', (socket) => {
     io.to(roomCode.toUpperCase()).emit('game_started', { gameState: result.gameState });
     armTurnTimer(roomCode);
     console.log(`Game started in Room ${roomCode.toUpperCase()}`);
+  });
+
+  // 3b. Tung xúc xắc xếp thứ tự lượt (pha tiền trận)
+  socket.on('roll_turn_order', ({ roomCode }) => {
+    const room = getRoom(roomCode);
+    if (!room || !room.gameState) return;
+
+    const res = rollForTurnOrder(room.gameState, socket.id);
+    if (!res.ok) {
+      socket.emit('error_message', { message: res.error || 'Không thể tung lúc này.' });
+      return;
+    }
+    res.events.forEach((e) => room.gameState!.logs.push(e));
+    broadcastState(roomCode, res.events[res.events.length - 1]);
   });
 
   // 4. Tung xúc xắc và di chuyển

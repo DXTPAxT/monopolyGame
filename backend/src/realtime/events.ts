@@ -19,6 +19,7 @@ export const EVENTS = {
 
     // Game flow
     START_GAME: 'start_game',
+    ROLL_TURN_ORDER: 'roll_turn_order',
     ROLL_DICE: 'roll_dice',
     END_TURN: 'end_turn',
     RESTART_GAME: 'restart_game',
