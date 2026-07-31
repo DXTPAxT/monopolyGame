@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { CenterStageControls } from './CenterStageControls';
 import { BuildModal } from './modals/BuildModal';
+import { AirportModal } from './modals/AirportModal';
 import { GameBoard3D } from './scene3d/GameBoard3D';
 import { useViewport } from '../hooks/useViewport';
 import { BottomSheet } from './mobile/BottomSheet';
@@ -37,6 +38,8 @@ interface BoardProps {
   jailAction: (method: 'pay' | 'use_card') => void;
   settleFunds: () => void;
   finishBuild: () => void;
+  takeFlight: (tileId: number) => void;
+  skipFlight: () => void;
   onAnimationStatusChange?: (done: boolean) => void;
 }
 
@@ -55,6 +58,8 @@ export function Board({
   jailAction,
   settleFunds,
   finishBuild,
+  takeFlight,
+  skipFlight,
   onAnimationStatusChange,
 }: BoardProps) {
   const { tiles, players, activePlayerIndex, dice, diceRolled, currentActionRequired, pendingPayment, winnerId } = gameState;
@@ -343,6 +348,19 @@ export function Board({
       }
     }
 
+    // SÂN BAY: chỉ active player mới thấy
+    if (modalType === 'airport' && isMyTurn) {
+      return (
+        <AirportModal
+          gameState={gameState}
+          validTargets={gameState.modalPayload?.validTargets ?? []}
+          fee={gameState.modalPayload?.airportFee ?? 100}
+          onFly={takeFlight}
+          onSkip={skipFlight}
+        />
+      );
+    }
+
     // RENDER CHO NGƯỜI CHƠI KHÁC (SPECTATOR VIEW)
     if (!isMyTurn) {
       let spectatorMsg = '';
@@ -368,6 +386,9 @@ export function Board({
       } else if (modalType === 'bankruptcy') {
         spectatorMsg = `🚨 [PHÁ SẢN] ${activePlayer?.name} đang xử lý khủng hoảng nợ nần!`;
         specClass = 'text-red-500 font-black';
+      } else if (modalType === 'airport') {
+        spectatorMsg = `${activePlayer?.name} đang ở sân bay, chọn nơi để bay...`;
+        specClass = 'text-sky-400';
       }
 
       return (

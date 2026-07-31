@@ -264,6 +264,8 @@ export function useSocket() {
     socketRef.current?.emit(event, { roomCode, ...payload });
   };
 
+  const takeFlight = (tileId: number) => emit('take_flight', { tileId });
+  const skipFlight = () => emit('skip_flight');
   const sellHouse = (tileId: number) => emit('sell_house', { tileId });
   const mortgageTile = (tileId: number) => emit('mortgage_tile', { tileId });
   const unmortgageTile = (tileId: number) => emit('unmortgage_tile', { tileId });
@@ -309,6 +311,8 @@ export function useSocket() {
     // WS-2 additions
     playerToken,
     roomSettings,
+    takeFlight,
+    skipFlight,
     sellHouse,
     mortgageTile,
     unmortgageTile,

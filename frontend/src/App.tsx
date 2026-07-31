@@ -51,6 +51,8 @@ export default function App() {
     finishBuild,
     jailAction,
     settleFunds,
+    takeFlight,
+    skipFlight,
   } = useSocket();
 
   const isMyTurn = !!gameState && gameState.players[gameState.activePlayerIndex]?.id === playerId;
@@ -192,6 +194,8 @@ export default function App() {
                 jailAction={jailAction}
                 settleFunds={settleFunds}
                 finishBuild={finishBuild}
+                takeFlight={takeFlight}
+                skipFlight={skipFlight}
                 onAnimationStatusChange={setIsAnimDone}
               />
             </div>
