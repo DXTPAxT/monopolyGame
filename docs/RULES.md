@@ -54,6 +54,20 @@
 
 ## 3. Lượt Chơi (Turn) — Trình Tự Chuẩn
 
+### 3.0 Xác định thứ tự chơi (pha tiền trận)
+
+Trước khi vào bàn, ván chạy qua pha **`turn_order`**:
+
+1. Host bấm "Bắt đầu" → mọi người vào màn hình xếp lượt. **Chưa ai đi được, đồng hồ lượt chưa chạy.**
+2. **Mỗi người tự bấm nút tung** 2 xúc xắc của mình.
+3. Tung xong hết → xếp hạng theo tổng điểm **giảm dần**. Cao nhất đi đầu.
+4. **Hoà:** chỉ nhóm bị hoà tung lại ở vòng sau, giữ nguyên khối thứ hạng của họ. Lặp tới khi hết hoà.
+5. Chốt xong → sắp lại thứ tự người chơi, chuyển sang pha `playing`, đồng hồ lượt bắt đầu chạy.
+
+*Người thoát giữa pha này bị loại khỏi danh sách xếp hạng (không tính là phá sản). Còn dưới 2 người → huỷ ván, cả phòng về lobby.*
+
+### 3.1 Trình tự trong một lượt
+
 Mỗi lượt của người chơi diễn ra theo thứ tự:
 
 1. **(Tùy chọn trước khi tung)** Người chơi có thể: xây/bán nhà, cầm cố/chuộc đất, trả tiền ra tù (nếu đang ở tù). *(Trong nhiều ván online, các hành động quản lý tài sản được phép thực hiện cả ngoài lượt — xem §9.)*
@@ -105,8 +119,22 @@ Mỗi lượt của người chơi diễn ra theo thứ tự:
 ### 5.8 Nhà Tù (ô 10) khi chỉ "Thăm Viếng"
 - Không có hiệu ứng.
 
-### 5.9 Bãi Đỗ Xe Miễn Phí (ô 20)
+### 5.9 Ô 20 — Sân Bay / Bãi Đỗ Xe Miễn Phí
+
+Hành vi ô 20 phụ thuộc house rule **Ô Máy Bay** (`airportMode`, **mặc định BẬT**).
+
+**Khi BẬT — Sân Bay:**
+- Đáp xuống → chọn **Bay ($100)** hoặc **Không bay**.
+- Ô đích hợp lệ: `property` / `railroad` / `utility` mà **chưa ai mua** hoặc **của chính mình**. Không bay vào ô Thuế / Cơ Hội / Quỹ / Tù / GO.
+- Trả $100, dịch chuyển, rồi **xử lý ô đích y như đáp thường** — đất trống mở modal mua, đất mình `ownerVisits += 1` và mở modal xây.
+- **Bay KHÔNG tính đi qua GO** (không nhận thưởng) — đây là dịch chuyển, không phải đi bộ.
+- Bay về đất mình làm tăng `ownerVisits`, tức **mua khoá khách sạn với giá $100**. Đây là công dụng chính, cố ý.
+- Không còn ô hợp lệ nào (mọi đất đã thuộc đối thủ) → chỉ còn lựa chọn "Không bay".
+
+**Khi TẮT — Bãi Đỗ Xe Miễn Phí:**
 - Mặc định: không có gì. Nếu bật **Free Parking jackpot** → người đáp xuống **nhận toàn bộ hũ** rồi hũ về $0.
+
+> Hai luật này **loại trừ nhau** vì dùng chung ô 20: bật Ô Máy Bay thì hũ jackpot tự tắt, nếu không tiền thuế sẽ dồn vào hũ mà không ai thu được.
 
 ---
 
@@ -163,7 +191,9 @@ Theo số nhà ga **cùng một chủ** sở hữu:
   - Nhà: mỗi cấp = `housePrice` của nhóm (§2).
   - Khách sạn: `housePrice`, nhưng yêu cầu **`ownerVisits >= 2`** + đủ 4 nhà. Khi xây KS, 4 nhà trả về kho.
 
-**Giới hạn kho:** tổng **32 nhà** và **12 khách sạn** trên bàn. Khi hết nhà, người chơi chờ. Khi xây KS, 4 nhà về kho.
+**Giới hạn kho:** tổng **64 nhà** và **24 khách sạn** trên bàn. Khi hết nhà, người chơi chờ. Khi xây KS, 4 nhà về kho.
+
+> *Nới từ 32/12 lên 64/24 vào 2026-07-31.* Con số 32/12 của Monopoly gốc là để cân bằng luật "xây đều" — mà luật ở đây đã bỏ xây đều và bỏ yêu cầu trọn nhóm màu, nên chỉ 8 ô xây đầy là cạn kho giữa ván.
 
 **Lưu ý:** Xây là **tùy chọn** — không bắt buộc khi đáp xuống ô.
 
@@ -222,7 +252,8 @@ Mặc định **TẮT** (ván chuẩn). Host bật khi tạo phòng:
 
 | Toggle | Hiệu ứng |
 |---|---|
-| **Free Parking jackpot** | Thuế/phạt dồn vào hũ giữa; đáp ô 20 ăn hết. |
+| **Ô Máy Bay** *(mặc định **BẬT**)* | Ô 20 thành Sân Bay: trả $100 bay tới đất trống hoặc đất của mình (§5.9). Bật cái này thì **Free Parking jackpot tự tắt** — chung ô 20. |
+| **Free Parking jackpot** | Thuế/phạt dồn vào hũ giữa; đáp ô 20 ăn hết. Bị khoá khi Ô Máy Bay đang bật. |
 | **Double GO** | Đáp đúng ô GO nhận $400 (×2). |
 | **Chế độ Nhanh** | Tiền khởi điểm thấp hơn (vd $1000) + bật turn timer ngắn. |
 | **Chế độ Hỗn Loạn** | Bật jackpot + Double GO + nhiều thẻ sự kiện hơn. |
