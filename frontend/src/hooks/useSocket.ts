@@ -10,6 +10,7 @@ import {
   playBuildHouseSound,
   playBuildHotelSound,
 } from '../utils/sound';
+import { mergeLogs } from '../utils/mergeLogs';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000';
 
@@ -93,8 +94,11 @@ export function useSocket() {
     });
 
     // 5. Cập nhật trạng thái trận đấu
-    socket.on('game_state_update', ({ gameState, lastEvent }) => {
-      setGameState(gameState);
+    socket.on('game_state_update', ({ gameState, lastEvent, logsFrom }) => {
+      setGameState((prev) => ({
+        ...gameState,
+        logs: mergeLogs(prev?.logs ?? [], gameState.logs, logsFrom),
+      }));
 
       // Phân tích dòng nhật ký cuối để phát âm thanh tương ứng
       if (gameState.logs && gameState.logs.length > 0) {
