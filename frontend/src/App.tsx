@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSocket } from './hooks/useSocket';
 import type { Player } from './types/game';
 import { GameLobby } from './components/GameLobby';
+import { TurnOrderScreen } from './components/TurnOrderScreen';
 import { Board } from './components/Board';
 import { PlayerList } from './components/PlayerList';
 import { PortfolioPanel } from './components/hud/PortfolioPanel';
@@ -29,6 +30,7 @@ export default function App() {
     createRoom,
     joinRoom,
     startGame,
+    rollTurnOrder,
     rollDice,
     buyProperty,
     buildHouse,
@@ -86,6 +88,16 @@ export default function App() {
       });
     });
   }, [gameState, isAnimDone]);
+
+  if (gameState && gameState.phase === 'turn_order') {
+    return (
+      <TurnOrderScreen
+        gameState={gameState}
+        playerId={playerId}
+        rollTurnOrder={rollTurnOrder}
+      />
+    );
+  }
 
   return (
     <div className="h-[100dvh] w-screen bg-slate-950 text-slate-100 flex flex-col overflow-hidden relative select-none">

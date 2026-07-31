@@ -173,6 +173,13 @@ export function useSocket() {
     }
   };
 
+  const rollTurnOrder = () => {
+    if (roomCode) {
+      playClickSound();
+      socketRef.current?.emit('roll_turn_order', { roomCode });
+    }
+  };
+
   const rollDice = () => {
     if (roomCode) {
       playClickSound();
@@ -286,6 +293,7 @@ export function useSocket() {
     createRoom,
     joinRoom,
     startGame,
+    rollTurnOrder,
     rollDice,
     buyProperty,
     buildHouse,

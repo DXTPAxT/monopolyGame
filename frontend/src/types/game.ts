@@ -155,6 +155,23 @@ export type ActionRequired =
   | 'jail_options'
   | 'must_raise_funds';
 
+// ---- Pha xếp thứ tự lượt ----
+export type GamePhase = 'turn_order' | 'playing';
+
+export interface TurnOrderRoll {
+  playerId: string;
+  dice: [number, number];
+  total: number;
+  round: number;
+}
+
+export interface TurnOrderState {
+  round: number;
+  pending: string[];
+  rolls: TurnOrderRoll[];
+  finalOrder: string[] | null;
+}
+
 export interface GameState {
   roomCode: string;
   players: Player[];
@@ -179,6 +196,8 @@ export interface GameState {
   rolledDoubles: boolean;
   doublesCount: number;
   turnDeadline: number | null;
+  phase: GamePhase;
+  turnOrder: TurnOrderState | null;
 }
 
 export interface ChatMessage {
