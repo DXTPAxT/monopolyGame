@@ -519,12 +519,12 @@ function House3D({ position, ownerColor }: { position: [number, number, number];
   return (
     <group position={position}>
       {/* House Body (Player color) - Upscaled by 45% */}
-      <mesh position={[0, 0.07, 0]} castShadow receiveShadow>
+      <mesh position={[0, 0.07, 0]}>
         <boxGeometry args={[0.16, 0.14, 0.16]} />
         <meshStandardMaterial color={ownerColor || '#10b981'} roughness={0.3} metalness={0.1} />
       </mesh>
       {/* House Roof (Darker player color) - Upscaled */}
-      <mesh position={[0, 0.17, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+      <mesh position={[0, 0.17, 0]} rotation={[0, Math.PI / 4, 0]}>
         <coneGeometry args={[0.13, 0.1, 4]} />
         <meshStandardMaterial color={roofColor} roughness={0.4} />
       </mesh>
@@ -543,12 +543,12 @@ function Hotel3D({ position, ownerColor }: { position: [number, number, number];
   return (
     <group position={position}>
       {/* Hotel Body (Player color) - Upscaled by 36% */}
-      <mesh position={[0, 0.095, 0]} castShadow receiveShadow>
+      <mesh position={[0, 0.095, 0]}>
         <boxGeometry args={[0.3, 0.19, 0.24]} />
         <meshStandardMaterial color={ownerColor || '#ef4444'} roughness={0.3} metalness={0.1} />
       </mesh>
       {/* Hotel Roof (pyramid) - Upscaled */}
-      <mesh position={[0, 0.23, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+      <mesh position={[0, 0.23, 0]} rotation={[0, Math.PI / 4, 0]}>
         <coneGeometry args={[0.23, 0.11, 4]} />
         <meshStandardMaterial color={roofColor} roughness={0.4} />
       </mesh>
@@ -636,7 +636,7 @@ function Tile3D({
   return (
     <group position={[cx, 0, cz]}>
       {/* Tile body */}
-      <mesh position={[0, 0.03, 0]} receiveShadow castShadow>
+      <mesh position={[0, 0.03, 0]}>
         <boxGeometry args={[w, 0.06, l]} />
         <meshStandardMaterial
           color={sideColor}
@@ -647,7 +647,7 @@ function Tile3D({
         />
       </mesh>
       {/* Tile top face */}
-      <mesh position={[0, 0.061, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <mesh position={[0, 0.061, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[w - 0.02, l - 0.02]} />
         <meshBasicMaterial map={topTexture} />
       </mesh>
@@ -659,20 +659,20 @@ function Tile3D({
       {ownerColor && (
         <group>
           {/* Top/Bottom edges */}
-          <mesh position={[0, 0.065, l / 2 - 0.0175]} castShadow receiveShadow>
+          <mesh position={[0, 0.065, l / 2 - 0.0175]}>
             <boxGeometry args={[w, 0.015, 0.035]} />
             <meshStandardMaterial color={ownerColor} emissive={ownerColor} emissiveIntensity={1.0} roughness={0.2} metalness={0.8} />
           </mesh>
-          <mesh position={[0, 0.065, -l / 2 + 0.0175]} castShadow receiveShadow>
+          <mesh position={[0, 0.065, -l / 2 + 0.0175]}>
             <boxGeometry args={[w, 0.015, 0.035]} />
             <meshStandardMaterial color={ownerColor} emissive={ownerColor} emissiveIntensity={1.0} roughness={0.2} metalness={0.8} />
           </mesh>
           {/* Left/Right edges */}
-          <mesh position={[-w / 2 + 0.0175, 0.065, 0]} castShadow receiveShadow>
+          <mesh position={[-w / 2 + 0.0175, 0.065, 0]}>
             <boxGeometry args={[0.035, 0.015, l - 0.07]} />
             <meshStandardMaterial color={ownerColor} emissive={ownerColor} emissiveIntensity={1.0} roughness={0.2} metalness={0.8} />
           </mesh>
-          <mesh position={[w / 2 - 0.0175, 0.065, 0]} castShadow receiveShadow>
+          <mesh position={[w / 2 - 0.0175, 0.065, 0]}>
             <boxGeometry args={[0.035, 0.015, l - 0.07]} />
             <meshStandardMaterial color={ownerColor} emissive={ownerColor} emissiveIntensity={1.0} roughness={0.2} metalness={0.8} />
           </mesh>
@@ -740,25 +740,18 @@ export function GameBoard3D({
   return (
     <div className="w-full h-full relative select-none">
       <Canvas
-        shadows
+        dpr={[1, 1.5]}
+        shadows={false}
         camera={{ position: [0, 10, 12], fov: 50 }}
-        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+        gl={{ antialias: false, alpha: true, powerPreference: 'high-performance' }}
         style={{ width: '100%', height: '100%', outline: 'none' }}
       >
         <ResponsiveCamera />
         {/* ─── BRIGHT Lighting ─── */}
         <ambientLight intensity={1.2} />
         <directionalLight
-          castShadow
           position={[6, 16, 8]}
           intensity={2.0}
-          shadow-mapSize-width={2048}
-          shadow-mapSize-height={2048}
-          shadow-camera-far={30}
-          shadow-camera-left={-10}
-          shadow-camera-right={10}
-          shadow-camera-top={10}
-          shadow-camera-bottom={-10}
         />
         {/* Fill lights from multiple angles */}
         <directionalLight position={[-6, 8, -4]} intensity={0.6} />
@@ -778,13 +771,13 @@ export function GameBoard3D({
         />
 
         {/* ─── 1. Board Base (frame) ─── */}
-        <mesh position={[0, -0.02, 0]} receiveShadow>
+        <mesh position={[0, -0.02, 0]}>
           <boxGeometry args={[11.3, 0.04, 11.3]} />
           <meshStandardMaterial color={themeColors.frame} roughness={0.35} metalness={0.2} />
         </mesh>
 
         {/* ─── 2. Center floor (slightly elevated) ─── */}
-        <mesh position={[0, 0.005, 0]} receiveShadow>
+        <mesh position={[0, 0.005, 0]}>
           <boxGeometry args={[8.1, 0.01, 8.1]} />
           <meshStandardMaterial color={themeColors.center} roughness={0.5} metalness={0.05} />
         </mesh>
