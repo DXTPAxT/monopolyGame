@@ -1467,7 +1467,7 @@ export function useRoom() {
 **Giữ nguyên 100% danh sách tên hàm đang `return`** — chỉ đổi cách chúng gửi lệnh:
 
 ```ts
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useRoom } from './useRoom';
 import type { GameState } from '../types/game';
 import {
@@ -1482,6 +1482,18 @@ import {
 export function useSocket() {
   const room = useRoom();
   const a = room.sendAction;
+
+  // Tiếng xu lúc vào trận. Trước refactor tiếng này nằm trong handler `game_started`
+  // của useSocket; nay handler đó chuyển sang useRoom (game-agnostic) nên PHẢI phát lại
+  // ở đây, nếu không là mất tiếng — một hồi quy dễ lọt vì không test nào bắt được.
+  const daKeu = useRef(false);
+  useEffect(() => {
+    if (room.gameId === 'monopoly' && room.gameStarted) {
+      if (!daKeu.current) { daKeu.current = true; playCoinsSound(); }
+    } else {
+      daKeu.current = false;
+    }
+  }, [room.gameId, room.gameStarted]);
 
   // Âm thanh Cờ Tỷ Phú — phân tích dòng log cuối. Chỉ chạy khi đang chơi Cờ Tỷ Phú.
   useEffect(() => {
