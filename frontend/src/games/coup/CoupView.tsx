@@ -6,6 +6,7 @@ import {
   VAI_CHAN_DUOC, canMucTieu,
   type CoupActionKind, type CoupRole, type CoupViewState,
 } from './types';
+import { NEO } from './tour';
 
 const GIAY_CHO = 20;
 
@@ -93,6 +94,7 @@ export function CoupView({ view, playerId, isHost, sendAction, restartGame }: Ga
 
     return (
       <div
+        data-tour={laToi ? NEO.theCuaToi : undefined}
         className={`p-3 rounded-2xl border transition-all ${
           p.eliminated ? 'opacity-40 border-slate-800' :
           index === s.activePlayerIndex ? 'border-cyan-500/60 bg-cyan-950/20' :
@@ -104,7 +106,7 @@ export function CoupView({ view, playerId, isHost, sendAction, restartGame }: Ga
           <span className="text-xs font-bold truncate" style={{ color: p.color }}>
             {p.name}{laToi && ' (bạn)'}
           </span>
-          <span className="text-[11px] text-amber-400 font-bold flex items-center gap-0.5 shrink-0">
+          <span className="text-[11px] text-amber-400 font-bold flex items-center gap-0.5 shrink-0" data-tour={laToi ? NEO.xuCuaToi : undefined}>
             <Coins size={11} aria-hidden="true" />{p.coins}
           </span>
         </div>
@@ -165,7 +167,7 @@ export function CoupView({ view, playerId, isHost, sendAction, restartGame }: Ga
   };
 
   const DongHo = ({ moTa = 'hết giờ thì tự cho qua' }: { moTa?: string }) => (
-    <p className="text-[11px] text-slate-500 flex items-center justify-center gap-1 mt-2">
+    <p className="text-[11px] text-slate-500 flex items-center justify-center gap-1 mt-2" data-tour={NEO.dongHo}>
       <Timer size={11} aria-hidden="true" />
       còn {conLai}s — {moTa}
     </p>
@@ -178,7 +180,7 @@ export function CoupView({ view, playerId, isHost, sendAction, restartGame }: Ga
       return (
         <div className="text-center">
           <p className="text-sm font-bold text-rose-300 mb-3">Bạn phải lật 1 lá — chọn lá nào?</p>
-          <div className="flex gap-3 justify-center">
+          <div className="flex gap-3 justify-center" data-tour={NEO.chonLa}>
             {toi.influences.map((inf, i) =>
               inf.revealed || !inf.role ? null : (
                 <button
@@ -252,7 +254,7 @@ export function CoupView({ view, playerId, isHost, sendAction, restartGame }: Ga
         <div className="text-center">
           <CauTuyenBo />
           {duocPhanUng ? (
-            <div className="flex gap-2 justify-center flex-wrap">
+            <div className="flex gap-2 justify-center flex-wrap" data-tour={NEO.nutPhanUng}>
               {laChan && s.pending
                 ? VAI_CHAN_DUOC[s.pending.kind].map((vai) => (
                     <button
@@ -311,7 +313,7 @@ export function CoupView({ view, playerId, isHost, sendAction, restartGame }: Ga
               <button type="button" onClick={() => setChonHanhDong(null)} className="underline">huỷ</button>
             </p>
           )}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" data-tour={NEO.luoiHanhDong}>
             {CAC_HANH_DONG.map((kind) => {
               const gia = kind === 'coup' ? 7 : kind === 'assassinate' ? 3 : 0;
               const thieuXu = toi.coins < gia;
@@ -320,6 +322,7 @@ export function CoupView({ view, playerId, isHost, sendAction, restartGame }: Ga
                 <button
                   key={kind}
                   type="button"
+                  data-tour={kind === 'tax' ? NEO.nutThue : undefined}
                   disabled={biKhoa}
                   onClick={() =>
                     canMucTieu(kind) ? setChonHanhDong(kind) : sendAction('act', { kind })
@@ -365,7 +368,7 @@ export function CoupView({ view, playerId, isHost, sendAction, restartGame }: Ga
         <span>{s.players.filter((p) => !p.eliminated).length} người còn trong ván</span>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" data-tour={NEO.luoiNguoiChoi}>
         {s.players.map((p, i) => <TheNguoiChoi key={p.id} p={p} index={i} />)}
       </div>
 

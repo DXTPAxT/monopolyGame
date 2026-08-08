@@ -1,0 +1,151 @@
+// ============================================================
+// Kịch bản hướng dẫn Đảo Chính.
+// Ván ở đây là ván GIẢ — chỉ để nhìn, không nối với server.
+// Spec: docs/superpowers/specs/2026-08-09-huong-dan-choi-design.md §8
+// ============================================================
+
+import { TOI, type TourScript } from '../../components/tour/types';
+import type { CoupPlayerView, CoupRole, CoupViewState } from './types';
+
+/**
+ * Tên các điểm neo. CoupView.tsx và file này đều dùng bảng này, nên gõ sai là `tsc` đỏ ngay —
+ * đó là lý do không cần test runtime cho phần điểm neo.
+ */
+export const NEO = {
+  luoiNguoiChoi: 'coup-luoi-nguoi-choi',
+  theCuaToi: 'coup-the-cua-toi',
+  xuCuaToi: 'coup-xu-cua-toi',
+  luoiHanhDong: 'coup-luoi-hanh-dong',
+  nutThue: 'coup-nut-thue',
+  nutPhanUng: 'coup-nut-phan-ung',
+  chonLa: 'coup-chon-la',
+  dongHo: 'coup-dong-ho',
+} as const;
+
+/**
+ * Một người chơi giả.
+ * Lá của NGƯỜI KHÁC phải để `role: null` — đúng như `viewFor` bên server làm. Nếu để lộ vai
+ * thật thì ván giả dạy sai: người học tưởng mình nhìn được bài đối thủ.
+ */
+function nguoi(
+  id: string, name: string, color: string, coins: number, vai: [CoupRole, CoupRole],
+): CoupPlayerView {
+  const cuaToi = id === TOI;
+  return {
+    id, name, color, coins,
+    eliminated: false,
+    influences: vai.map((r) => ({ role: cuaToi ? r : null, revealed: false })),
+    hiddenCount: 2,
+  };
+}
+
+function banChoi(): CoupPlayerView[] {
+  return [
+    nguoi(TOI, 'Bạn', '#38bdf8', 3, ['duke', 'contessa']),
+    nguoi('an', 'An', '#f472b6', 5, ['assassin', 'captain']),
+    nguoi('binh', 'Bình', '#a3e635', 2, ['ambassador', 'duke']),
+  ];
+}
+
+function van(tuy: Partial<CoupViewState> = {}): CoupViewState {
+  return {
+    roomCode: 'DEMO',
+    players: banChoi(),
+    phase: 'awaiting_action',
+    activePlayerIndex: 0,
+    pending: null,
+    reaction: null,
+    pendingLoss: [],
+    exchangeDraw: [],
+    exchangeDrawCount: 0,
+    exchangePlayerId: null,
+    deckCount: 9,
+    winnerIds: [],
+    finished: false,
+    logs: ['Bắt đầu ván Đảo Chính — mỗi người 2 lá úp và 2 xu.'],
+    ...tuy,
+  };
+}
+
+/** An khai Thuế, cả bàn đang được quyền thách. Bình đã cho qua, còn chờ bạn. */
+const VAN_DANG_THACH = van({
+  activePlayerIndex: 1,
+  phase: 'awaiting_challenge',
+  pending: {
+    kind: 'tax', actorId: 'an', targetId: null,
+    claimedRole: 'duke', blockerId: null, blockRole: null,
+  },
+  reaction: { kind: 'challenge', eligibleIds: [TOI, 'binh'], respondedIds: ['binh'] },
+});
+
+/** An Ám sát bạn; chỉ bạn (mục tiêu) được quyền chặn. */
+const VAN_DANG_CHAN = van({
+  activePlayerIndex: 1,
+  phase: 'awaiting_block',
+  pending: {
+    kind: 'assassinate', actorId: 'an', targetId: TOI,
+    claimedRole: 'assassin', blockerId: null, blockRole: null,
+  },
+  reaction: { kind: 'block', eligibleIds: [TOI], respondedIds: [] },
+});
+
+export const coupTour: TourScript = {
+  gameId: 'coup',
+  displayName: 'Đảo Chính',
+  steps: [
+    {
+      anchor: NEO.luoiNguoiChoi,
+      title: 'Mục tiêu: còn lại sau cùng',
+      body: 'Không tính điểm, không đếm xu. Ai còn bài trên bàn cuối cùng thì thắng. Một ván thường xong trong khoảng 10 phút.',
+      view: van(),
+    },
+    {
+      anchor: NEO.theCuaToi,
+      title: 'Hai lá úp là hai mạng',
+      body: 'Chỉ bạn thấy vai của mình, người khác chỉ thấy mặt sau. Mỗi lần bị phạt bạn phải lật một lá cho cả bàn xem. Lật hết hai lá là bị loại.',
+      view: van(),
+    },
+    {
+      anchor: NEO.xuCuaToi,
+      title: 'Xu dùng để mua đòn mạnh',
+      body: 'Ám sát tốn 3 xu, Đảo chính tốn 7 xu và không ai cản được. Từ 10 xu trở lên bạn BẮT BUỘC phải Đảo chính, không được làm gì khác.',
+      view: van(),
+    },
+    {
+      anchor: NEO.luoiHanhDong,
+      title: 'Bảy hành động',
+      body: 'Ba hành động an toàn không cần vai gì: Thu nhập, Viện trợ, Đảo chính. Bốn hành động còn lại đòi bạn phải có đúng vai — hoặc dám nói là có.',
+      view: van(),
+    },
+    {
+      anchor: NEO.nutThue,
+      title: 'Điểm mấu chốt: bạn được phép BỊA',
+      body: 'Bấm Thuế nghĩa là tuyên bố "tôi có Công Tước", kể cả khi bạn không có. Không ai được xem bài bạn. Toàn bộ game xoay quanh đúng chỗ này.',
+      view: van(),
+    },
+    {
+      anchor: NEO.nutPhanUng,
+      title: 'Nhưng ai cũng được thách',
+      body: 'An vừa tự nhận là Công Tước. Nếu bạn nghĩ An bịa thì bấm Thách — An sẽ phải lật bài ra chứng minh, và nếu bịa thật thì An mất một lá.',
+      view: VAN_DANG_THACH,
+    },
+    {
+      anchor: NEO.chonLa,
+      title: 'Thách hụt thì chính bạn trả giá',
+      body: 'An có Công Tước thật, nên người mất lá là bạn: chọn một lá để lật bỏ. Thách bừa rất đắt — đó là thứ khiến việc bịa vẫn có lời.',
+      view: van({ phase: 'awaiting_lose_influence', pendingLoss: [TOI] }),
+    },
+    {
+      anchor: NEO.nutPhanUng,
+      title: 'Bị nhắm thì vẫn còn cửa chặn',
+      body: 'An định Ám sát bạn. Bạn có thể tự nhận là Nữ Bá Tước để chặn — thật hay bịa đều được. Nhưng An lại có quyền thách ngược lại lời chặn đó.',
+      view: VAN_DANG_CHAN,
+    },
+    {
+      anchor: NEO.dongHo,
+      title: 'Hai mươi giây cho mỗi lượt',
+      body: 'Hết giờ là máy quyết thay bạn: đang chờ phản ứng thì tính là cho qua, đang tới lượt thì tự Thu nhập. Đừng cân nhắc quá lâu.',
+      view: VAN_DANG_CHAN,
+    },
+  ],
+};

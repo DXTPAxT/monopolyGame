@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { RotateCcw, Trophy } from 'lucide-react';
 import type { GameViewProps } from '../registry';
 import { BIEU_TUONG, type SkullCard, type SkullViewState } from './types';
+import { NEO } from './tour';
 
 export function SkullView({ view, playerId, isHost, sendAction, restartGame }: GameViewProps) {
   const s = view as unknown as SkullViewState;
@@ -46,6 +47,7 @@ export function SkullView({ view, playerId, isHost, sendAction, restartGame }: G
         type="button"
         disabled={!chonDuoc}
         onClick={() => chonDuoc && sendAction('reveal', { targetPlayerId: p.id })}
+        data-tour={laToi ? NEO.thamCuaToi : undefined}
         className={`text-left p-3 rounded-2xl border transition-all w-full ${
           p.eliminated ? 'opacity-40 border-slate-800' :
           chonDuoc ? 'border-amber-500 bg-amber-950/20 hover:bg-amber-950/40 cursor-pointer animate-pulse' :
@@ -56,7 +58,7 @@ export function SkullView({ view, playerId, isHost, sendAction, restartGame }: G
           <span className="text-xs font-bold" style={{ color: p.color }}>
             {p.name}{laToi && ' (bạn)'}{p.hasPassed && s.phase === 'bidding' && ' · bỏ qua'}
           </span>
-          <span className="text-[11px] text-amber-400 font-bold" title="Số lần thắng thầu">
+          <span className="text-[11px] text-amber-400 font-bold" title="Số lần thắng thầu" data-tour={laToi ? NEO.soLanThang : undefined}>
             {'●'.repeat(p.wins)}{'○'.repeat(Math.max(0, 2 - p.wins))}
           </span>
         </div>
@@ -94,7 +96,7 @@ export function SkullView({ view, playerId, isHost, sendAction, restartGame }: G
   };
 
   const NutChonThe = ({ loai }: { loai: 'place_first' | 'place' }) => (
-    <div className="flex gap-2">
+    <div className="flex gap-2" data-tour={NEO.nutChonThe}>
       {(['rose', 'skull'] as SkullCard[]).map((c) => {
         const con = (toi?.hand ?? []).includes(c);
         return (
@@ -114,12 +116,12 @@ export function SkullView({ view, playerId, isHost, sendAction, restartGame }: G
 
   return (
     <div className="h-full flex flex-col gap-4">
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-tour={NEO.luoiTham}>
         {s.players.map((p, i) => <Tham key={p.id} p={p} index={i} />)}
       </div>
 
       {/* Thanh điều khiển theo pha */}
-      <div className="mt-auto border-t border-slate-900 pt-4">
+      <div className="mt-auto border-t border-slate-900 pt-4" data-tour={NEO.thanhDieuKhien}>
         {s.phase === 'placing_first' && (
           <div className="flex flex-col items-center gap-2">
             <p className="text-xs text-slate-400">
@@ -140,7 +142,7 @@ export function SkullView({ view, playerId, isHost, sendAction, restartGame }: G
             {dangToiLuot && (
               <div className="flex flex-wrap items-center justify-center gap-3">
                 {(toi?.handCount ?? 0) > 0 && <NutChonThe loai="place" />}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2" data-tour={NEO.oKhaiGia}>
                   <input
                     type="number" min={1} max={tongTrenBan} value={giaKhai}
                     onChange={(e) => setGiaKhai(Number(e.target.value))}
@@ -169,7 +171,7 @@ export function SkullView({ view, playerId, isHost, sendAction, restartGame }: G
               </span>
             </p>
             {dangToiLuot && (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2" data-tour={NEO.nutDauGia}>
                 <input
                   type="number" min={s.currentBid + 1} max={tongTrenBan} value={Math.max(giaKhai, s.currentBid + 1)}
                   onChange={(e) => setGiaKhai(Number(e.target.value))}

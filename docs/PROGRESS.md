@@ -245,3 +245,51 @@ và **tổng luôn 15 lá** trong toàn ván, `eliminated` ⟺ hết lá úp.
 ⚠️ **CHƯA kiểm thử tay trên trình duyệt** — như 3 game trước, agent không mở được trình duyệt.
 Danh sách 12 mục cần chơi thử nằm cuối `docs/superpowers/plans/2026-08-08-game-coup.md`.
 
+## ĐÃ XONG THÊM (2026-08-09, hướng dẫn chơi tương tác)
+Spec: `docs/superpowers/specs/2026-08-09-huong-dan-choi-design.md`
+Plan: `docs/superpowers/plans/2026-08-09-huong-dan-choi.md`
+
+- `components/tour/` — khung tour dùng chung: khoét lỗ sáng bằng SVG `<mask>`, đường chỉ nét
+  đứt, thẻ chú thích tự chọn phía, điều hướng bằng nút và phím mũi tên, Esc để thoát.
+- Tour chạy trên **ván GIẢ**, không phải ván thật. Ba lý do bắt buộc phải vậy: (1) Đảo Chính có
+  đồng hồ 20 giây và người khác đang chờ; (2) giao diện phụ thuộc pha nên tour tuyến tính trên
+  ván thật sẽ trỏ vào chỗ trống; (3) bàn Cờ Tỷ Phú là WebGL, từng ô không phải phần tử DOM.
+- **Cạm bẫy đã chặn:** khi mở tour giữa ván thật, trên màn có HAI bản cùng component game.
+  `TourOverlay` luôn tìm điểm neo trong `#tour-san-khau`, không bao giờ `querySelector` trần trụi.
+- Chống gõ sai điểm neo bằng **tầng biên dịch**, không bằng test: mỗi game có bảng hằng `NEO`
+  dùng chung cho cả `*View.tsx` lẫn `tour.ts` — gõ sai là `tsc` đỏ.
+- Kịch bản: Đảo Chính 9 bước, Sọ & Hoa Hồng 6 bước, Không Cảm Ơn! 5 bước.
+- `MiniGameScreen` nay có nút `?` — vá luôn lỗ hổng 3 game mini không có nút trợ giúp nào.
+- Cờ Tỷ Phú **cố ý** nằm ngoài phạm vi (bàn WebGL), vẫn dùng `HelpButton` chữ tĩnh như cũ.
+- Test tự động chỉ phủ `viTri.ts` (hàm thuần). Phần hình ảnh phải kiểm tay — xem danh sách
+  cuối file plan.
+
+## SỬA SAU REVIEW (2026-08-09, hướng dẫn chơi)
+
+**Phần khó nhất làm đúng ngay.** Cạm bẫy `#tour-san-khau` được chặn đúng; điểm neo Skull `oKhaiGia`
+và `nutDauGia` (hai thẻ class **giống hệt nhau**, chỉ khác nhánh pha bao ngoài) gắn đúng chỗ; đã
+đối chiếu từng bước trong cả 20 bước với điều kiện render của view — bước nào cũng có thứ để trỏ vào.
+
+**Hai chỗ đã sửa:**
+
+1. **Cơ chế an toàn kiểu bị vô hiệu.** Cả ba `van()` trả `Record<string, unknown>` kèm
+   `as unknown as`, nên object literal của ván giả **không được TypeScript kiểm tra** — đúng thứ
+   duy nhất bảo vệ tính năng này, vì frontend chạy `environment: 'node'` và không có
+   testing-library nên không render test được. Gốc lỗi nằm ở **plan**, không phải ở người thực thi:
+   plan bảo `TourStep.view: Record<string, unknown>` mà `van()` trả `CoupViewState` — interface
+   không có index signature ngầm nên **không gán được** vào `Record<string, unknown>`, ép kiểu là
+   cách duy nhất biên dịch nổi.
+   → Nay `TourStep.view: unknown`, `TourModal` ép kiểu **đúng một lần**, ba kịch bản trả kiểu view
+   thật. Bỏ 5 phép ép kiểu, lấy lại kiểm tra đầy đủ. Đổi xong `tsc` vẫn sạch ngay — nghĩa là ba
+   ván giả vốn đã đúng, chỉ là trước đó không ai bảo đảm điều đó.
+2. **Phím mũi tên cướp phím của ô nhập.** `TourOverlay` bắt `←` `→` ở `window`; nếu trước khi mở
+   tour con trỏ đang nằm trong ô chat của sảnh thì bấm mũi tên vừa di con trỏ vừa nhảy bước.
+   Nay bỏ qua mũi tên khi tiêu điểm ở `INPUT`/`TEXTAREA`/`SELECT`/`contentEditable`; `Esc` vẫn
+   đóng tour trong mọi trường hợp.
+
+⚠️ **CHƯA kiểm thử tay trên trình duyệt.** Đây là tính năng thuần hình ảnh nên phần chưa kiểm được
+chiếm tỷ trọng lớn hơn mọi đợt trước: lỗ sáng có khoét đúng phần tử không, đường chỉ có trỏ đúng
+không, thẻ chú thích có tràn mép trên màn hẹp không. Danh sách 18 mục nằm cuối
+`docs/superpowers/plans/2026-08-09-huong-dan-choi.md`; mục quan trọng nhất là mở tour **giữa ván
+thật** để xác nhận lỗ sáng bám vào ván giả chứ không phải ván thật nằm dưới.
+

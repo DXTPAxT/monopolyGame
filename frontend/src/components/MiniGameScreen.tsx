@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { AlertCircle, LogOut, Volume2, VolumeX, X } from 'lucide-react';
+import { AlertCircle, HelpCircle, LogOut, Volume2, VolumeX, X } from 'lucide-react';
 import { GAME_VIEWS, type GameViewProps } from '../games/registry';
 import { ChatPanel } from './ChatPanel';
 import { GameLogs } from './GameLogs';
 import { isSoundMuted, setSoundMuted } from '../utils/sound';
 import type { ChatMessage } from '../types/game';
+import { TourModal } from './tour/TourModal';
+import { TOUR_SCRIPTS, coTour } from '../games/tourRegistry';
 
 interface Props extends GameViewProps {
   gameId: string;
@@ -23,6 +25,7 @@ interface Props extends GameViewProps {
 export function MiniGameScreen(props: Props) {
   const { gameId, title, roomCode, chats, sendChat, errorMsg, clearError, ...viewProps } = props;
   const [muted, setMuted] = useState(isSoundMuted());
+  const [moTour, setMoTour] = useState(false);
   const toggleMute = () => { const v = !muted; setSoundMuted(v); setMuted(v); };
 
   const View = GAME_VIEWS[gameId];
@@ -50,6 +53,16 @@ export function MiniGameScreen(props: Props) {
           </h1>
         </div>
         <div className="flex items-center gap-4 text-xs font-bold uppercase tracking-wider text-slate-400">
+          {coTour(gameId) && (
+            <button
+              onClick={() => setMoTour(true)}
+              aria-label="Mở hướng dẫn chơi"
+              title="Hướng dẫn chơi"
+              className="p-1.5 rounded-lg hover:bg-slate-800"
+            >
+              <HelpCircle size={16} aria-hidden="true" />
+            </button>
+          )}
           <button onClick={toggleMute} aria-label={muted ? 'Bật âm thanh' : 'Tắt âm thanh'} className="p-1.5 rounded-lg hover:bg-slate-800">
             {muted ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
           </button>
@@ -82,6 +95,14 @@ export function MiniGameScreen(props: Props) {
           </button>
         </aside>
       </div>
+
+      {moTour && coTour(gameId) && (
+        <TourModal
+          script={TOUR_SCRIPTS[gameId]}
+          onDong={() => setMoTour(false)}
+          canhBao="Ván vẫn đang chạy — đồng hồ không dừng."
+        />
+      )}
     </div>
   );
 }

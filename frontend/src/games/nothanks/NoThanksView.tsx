@@ -1,6 +1,7 @@
 import type { GameViewProps } from '../registry';
 import { gomDay, type NoThanksViewState } from './types';
 import { Coins, RotateCcw, Trophy } from 'lucide-react';
+import { NEO } from './tour';
 
 export function NoThanksView({ view, playerId, isHost, sendAction, restartGame }: GameViewProps) {
   const s = view as unknown as NoThanksViewState;
@@ -50,7 +51,7 @@ export function NoThanksView({ view, playerId, isHost, sendAction, restartGame }
       </p>
 
       {/* Lá bài giữa bàn */}
-      <div className="relative">
+      <div className="relative" data-tour={NEO.laBai}>
         <div className="w-32 h-44 rounded-2xl bg-gradient-to-br from-slate-100 to-slate-300 text-slate-900 flex items-center justify-center shadow-2xl border-4 border-white">
           <span className="text-6xl font-black">{s.currentCard ?? '—'}</span>
         </div>
@@ -66,6 +67,7 @@ export function NoThanksView({ view, playerId, isHost, sendAction, restartGame }
         <button
           onClick={() => sendAction('take')}
           disabled={!dangToiLuot}
+          data-tour={NEO.nutLay}
           className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-30 disabled:cursor-not-allowed text-sm font-bold"
         >
           Lấy lá này
@@ -73,6 +75,7 @@ export function NoThanksView({ view, playerId, isHost, sendAction, restartGame }
         <button
           onClick={() => sendAction('pass')}
           disabled={!dangToiLuot || hetChip}
+          data-tour={NEO.nutBoQua}
           title={hetChip ? 'Bạn hết chip — bắt buộc phải lấy lá' : undefined}
           className="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed text-sm font-bold"
         >
@@ -91,11 +94,11 @@ export function NoThanksView({ view, playerId, isHost, sendAction, restartGame }
               <span className="text-xs font-bold" style={{ color: p.color }}>
                 {p.name}{p.id === playerId && ' (bạn)'}
               </span>
-              <span className="text-[11px] text-amber-400 font-bold flex items-center gap-1">
+              <span className="text-[11px] text-amber-400 font-bold flex items-center gap-1" data-tour={p.id === playerId ? NEO.chipCuaToi : undefined}>
                 <Coins size={11} aria-hidden="true" /> {p.chips}
               </span>
             </div>
-            <div className="flex flex-wrap gap-1 mt-2">
+            <div className="flex flex-wrap gap-1 mt-2" data-tour={p.id === playerId ? NEO.dayBai : undefined}>
               {gomDay(p.cards).map((day, di) => (
                 <div key={di} className="flex">
                   {day.map((n, ni) => (

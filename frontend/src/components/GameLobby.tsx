@@ -4,6 +4,9 @@ import { Users, Key, Play, MessageSquare, Send, Copy, Check, Settings } from 'lu
 import type { Player, ChatMessage, RoomSettings } from '../types/game';
 import { TOKEN_SKINS, BOARD_SKINS, DICE_SKINS } from '../data/skins';
 import { GamePicker, duSoNguoiChoGame, DANH_SACH_GAME } from './lobby/GamePicker';
+import { TourModal } from './tour/TourModal';
+import { TOUR_SCRIPTS, coTour } from '../games/tourRegistry';
+import { daXemTour } from './tour/daXem';
 
 interface GameLobbyProps {
   roomCode: string;
@@ -83,6 +86,8 @@ export function GameLobby({
   const [copied, setCopied] = useState(false);
   const [customMoneyEnabled, setCustomMoneyEnabled] = useState(false);
   const [customMoneyInput, setCustomMoneyInput] = useState(2000);
+  const [moTour, setMoTour] = useState(false);
+  const gameIdHienTai = roomSettings?.gameId ?? 'monopoly';
 
   const isHost = playerId === hostId;
   const settings = roomSettings ?? DEFAULT_SETTINGS;
@@ -291,6 +296,25 @@ export function GameLobby({
                 onChange={(id) => updateRoomSettings({ gameId: id })}
               />
             </div>
+
+            {/* Hướng dẫn chơi tương tác — chỉ hiện với game đã có kịch bản */}
+            {coTour(gameIdHienTai) && (
+              <div className="mb-5">
+                <button
+                  type="button"
+                  onClick={() => setMoTour(true)}
+                  className="w-full py-2.5 rounded-xl border border-cyan-500/30 bg-cyan-950/20 hover:bg-cyan-950/40 text-cyan-300 text-xs font-bold flex items-center justify-center gap-2 transition"
+                >
+                  📖 Xem hướng dẫn chơi {TOUR_SCRIPTS[gameIdHienTai].displayName}
+                  {!daXemTour(gameIdHienTai) && (
+                    <span
+                      className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"
+                      title="Bạn chưa xem hướng dẫn game này"
+                    />
+                  )}
+                </button>
+              </div>
+            )}
 
             {/* Cấu hình phòng (chủ phòng) — riêng của Cờ Tỷ Phú */}
             {(roomSettings?.gameId ?? 'monopoly') === 'monopoly' && isHost && (
@@ -506,6 +530,10 @@ export function GameLobby({
         </div>
 
       </div>
+
+      {moTour && coTour(gameIdHienTai) && (
+        <TourModal script={TOUR_SCRIPTS[gameIdHienTai]} onDong={() => setMoTour(false)} />
+      )}
     </div>
   );
 }
