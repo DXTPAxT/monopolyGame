@@ -162,3 +162,15 @@ Plan: `docs/superpowers/plans/2026-08-08-game-nothanks.md`
 - FE: `MiniGameScreen` (khung chung cho mọi game ngoài Cờ Tỷ Phú) + `games/registry.tsx` +
   `NoThanksView`. `App.tsx` chỉ thêm đúng 1 nhánh rẽ.
 - Backend: `tsc` sạch, toàn bộ test xanh. FE: `tsc -b` + `vite build` exit 0.
+
+## ĐÃ XONG THÊM (2026-08-08, game #3 "Sọ & Hoa Hồng")
+Plan: `docs/superpowers/plans/2026-08-08-game-skull.md`
+
+- `platform/games/skull/{types,rules,engine,module}.ts` — 4 pha (đặt đồng thời → đặt/đấu giá
+  → lật → kết vòng); thắng 2 lần thầu hoặc còn 1 người thì thắng ván; lật trúng Sọ mất 1 thẻ
+  ngẫu nhiên (đơn giản hoá có chủ ý so với luật gốc).
+- **`viewFor` giấu loại thẻ trong `hand`/`stack` của người khác** — chỉ lộ `handCount`/
+  `stackCount`. Có test khẳng định chuỗi JSON của view không chứa `'skull'` của người khác.
+- FE: `games/skull/SkullView.tsx` cắm vào `GAME_VIEWS` sẵn có; sảnh có 3 game.
+- Backend: `tsc` sạch, toàn bộ 329 test xanh. FE: `tsc -b` + `vite build` exit 0.
+

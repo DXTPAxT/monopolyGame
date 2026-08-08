@@ -1,6 +1,6 @@
-# Game Cờ Tỷ Phú Online Realtime (MVP)
+# Bàn Cờ Online — Multi-Game Platform Realtime
 
-Dự án này là một game Cờ Tỷ Phú (Monopoly) trực tuyến chạy trên web, chơi được từ 2 đến 6 người thông qua mã phòng thời gian thực (realtime).
+Dự án này là một **nền tảng game bàn cờ trực tuyến** chạy trên web, chơi 2–6 người qua mã phòng thời gian thực. Hiện có 3 game: **Cờ Tỷ Phú**, **Không, Cảm Ơn!**, **Sọ & Hoa Hồng**.
 
 ## Công Nghệ Sử Dụng
 

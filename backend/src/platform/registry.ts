@@ -5,11 +5,13 @@
 import { GameId, GameModule } from './types';
 import { monopolyModule } from './games/monopoly/module';
 import { noThanksModule } from './games/nothanks/module';
+import { skullModule } from './games/skull/module';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const GAME_MODULES: Partial<Record<GameId, GameModule<any>>> = {
   monopoly: monopolyModule,
   nothanks: noThanksModule,
+  skull: skullModule,
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

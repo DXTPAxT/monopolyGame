@@ -100,7 +100,7 @@ export default function App() {
     return (
       <MiniGameScreen
         gameId={gameId}
-        title={gameId === 'nothanks' ? 'Không, Cảm Ơn!' : gameId}
+        title={gameId === 'nothanks' ? 'Không, Cảm Ơn!' : gameId === 'skull' ? 'Sọ & Hoa Hồng' : gameId}
         roomCode={roomCode}
         view={gameView}
         playerId={playerId}

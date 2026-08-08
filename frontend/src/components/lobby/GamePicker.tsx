@@ -26,6 +26,12 @@ export const DANH_SACH_GAME: GameInfo[] = [
     description: 'Né lá bài điểm cao. Luật 3 dòng, nghĩ mệt hơn tưởng.',
     minPlayers: 2, maxPlayers: 6, emoji: '🙅',
   },
+  {
+    id: 'skull',
+    displayName: 'Sọ & Hoa Hồng',
+    description: 'Đặt thẻ úp, đấu giá, rồi lật. Trúng Sọ là mất thẻ.',
+    minPlayers: 2, maxPlayers: 6, emoji: '💀',
+  },
 ];
 
 interface Props {
