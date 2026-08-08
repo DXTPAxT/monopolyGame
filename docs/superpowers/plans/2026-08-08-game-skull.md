@@ -42,6 +42,25 @@ cd backend  && npm test && npx tsc --noEmit
 cd frontend && npx tsc -b && npm run build
 ```
 
+## Bài học rút từ đợt thực thi Plan 1 — đọc trước khi bắt đầu
+
+1. **Luôn chạy `npx tsc --noEmit` kèm `npm test`.** TypeScript bắt được cả một lớp lỗi mà
+   vitest không thấy. Chỗ hay vướng nhất là `viewFor` phải khớp
+   `BaseGameState & Record<string, unknown>` — nếu báo lỗi kiểu thì ép qua `unknown`:
+   `viewFor: (state, viewerId) => ({ … }) as unknown as BaseGameState & Record<string, unknown>`.
+
+2. **Test KHÔNG được phụ thuộc ngẫu nhiên thật.** Ở Plan 1 có test dùng xúc xắc thật nên hỏng
+   ngẫu nhiên ~1/6 số lần chạy. Trong plan này, chỗ duy nhất có ngẫu nhiên là `loseRandomCard`
+   — nó nhận `rng` nên test luôn truyền `() => 0`. **Mọi test khác phải tự dựng state bằng
+   tay** (gán thẳng `hand`, `stack`, `phase`…), đừng chơi thật để tới trạng thái cần kiểm.
+
+3. **Nếu bước "viết test cho đỏ" mà test lại xanh ngay**, nói rõ trong báo cáo — thường là dấu
+   hiệu test chưa kiểm đúng thứ cần kiểm.
+
+4. **Log là một phần của hành vi.** Khi một hàm vừa đẩy log vừa gọi hàm khác cũng đẩy log, thứ
+   tự các dòng có ý nghĩa với người chơi. Ở Plan 1 đã có một lỗi đúng kiểu này lọt qua vì
+   không test nào bắt được.
+
 ---
 
 ## File Structure

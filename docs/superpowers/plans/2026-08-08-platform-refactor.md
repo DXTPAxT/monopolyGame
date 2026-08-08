@@ -663,20 +663,25 @@ export const monopolyModule: GameModule<GameState> = {
     const p = state.players.find((pp) => pp.id === playerId);
     const ten = p ? p.name : 'Người chơi';
 
+    // Tự đẩy log ở đây (rồi trả null) thay vì trả chuỗi cho gameManager đẩy hộ:
+    // `declareBankruptcy` bên dưới cũng đẩy log của nó, nên dòng "[KẾT NỐI]" phải
+    // vào TRƯỚC thì thứ tự hiển thị mới khớp hành vi trước refactor.
     if (state.phase === 'turn_order') {
       // Chưa vào trận thật — loại khỏi pha xếp lượt, KHÔNG tuyên bố phá sản.
+      pushLog(state, `[KẾT NỐI] ${ten} đã thoát khi đang chọn thứ tự lượt.`);
       removeFromTurnOrder(state, playerId);
-      return `[KẾT NỐI] ${ten} đã thoát khi đang chọn thứ tự lượt.`;
+      return null;
     }
 
     if (p && !p.isBankrupt) {
+      pushLog(state, `[KẾT NỐI] ${ten} đã thoát khỏi phòng.`);
       const idx = state.players.findIndex((pp) => pp.id === playerId);
       if (idx !== -1) {
         // Chuyển lượt tạm về người vừa thoát để thực hiện phá sản tự động.
         state.activePlayerIndex = idx;
         declareBankruptcy(state);
       }
-      return `[KẾT NỐI] ${ten} đã thoát khỏi phòng.`;
+      return null;
     }
     return null;
   },
@@ -726,13 +731,22 @@ cd backend && npx vitest run test/monopoly.module.test.ts
 Kỳ vọng: **toàn bộ PASS**. Nếu một guard nào sai câu lỗi → sửa `module.ts` cho khớp đúng
 từng chữ với `index.ts` gốc, **không** sửa test.
 
-- [ ] **Bước 5: Chạy toàn bộ test cũ**
+- [ ] **Bước 5: Chạy toàn bộ test cũ VÀ kiểm kiểu**
 
 ```bash
-cd backend && npm test
+cd backend && npm test && npx tsc --noEmit
 ```
 
 Kỳ vọng: ≥ 191 + số test mới, **không có test nào đỏ**.
+
+> ⚠️ **Bắt buộc chạy `tsc` ở bước này, không được bỏ.** `viewFor` của module trả
+> `GameState`, mà `GameState` là interface đóng (không có index signature) nên TypeScript
+> KHÔNG tự nhận nó khớp `BaseGameState & Record<string, unknown>` — dù cấu trúc thực tế thoả
+> mãn hoàn toàn. Sửa bằng ép kiểu qua `unknown`:
+> ```ts
+> viewFor: (state) => state as unknown as BaseGameState & Record<string, unknown>,
+> ```
+> Nếu chỉ chạy `npm test` mà bỏ `tsc`, lỗi này lọt sang tận Task 4 mới lộ.
 
 - [ ] **Bước 6: Commit**
 
@@ -1128,11 +1142,19 @@ function armTurnTimer(roomCode: string) {
 }
 ```
 
-> `turnDeadline` (dùng cho đồng hồ đếm ngược ở FE) giờ do module tự đặt. Thêm dòng
-> `state.turnDeadline = Date.now() + sec * 1000;` vào **đầu** `timerSeconds` của
-> `monopolyModule` — nó là hàm duy nhất biết `sec`. Nếu thấy vướng, chấp nhận bỏ
-> `turnDeadline` (FE chỉ dùng để hiện thanh đếm; không có thì thanh không hiện).
-> **Chọn: đặt trong `timerSeconds` của monopoly**, ngay trước `return`.
+> **`turnDeadline`** (FE dùng để vẽ thanh đếm ngược) giờ do module tự đặt, vì `timerSeconds`
+> là hàm duy nhất biết `sec`. Đặt nó trong `timerSeconds` của `monopolyModule`, **ngay trước
+> câu `return sec`** — tức là CHỈ đặt khi timer thật sự bật, không đặt ở nhánh trả `null`:
+>
+> ```ts
+> timerSeconds: (state) => {
+>   if (state.phase !== 'playing' || state.winnerId) return null;
+>   const sec = state.settings.houseRules.turnTimerSec;
+>   if (!sec) return null;
+>   state.turnDeadline = Date.now() + sec * 1000;   // chỉ khi timer thật sự bật
+>   return sec;
+> },
+> ```
 
 - [ ] **Bước 3: Thêm import và router `game_action`**
 
@@ -1243,6 +1265,20 @@ Trong handler `disconnect`, thay **cả 3 chỗ** `io.to(...).emit('game_state_u
 ```ts
           broadcastState(liveRoom.roomCode, `${p.name} mất kết nối.`);
 ```
+
+> ⚠️ **Nhánh grace-period trong `disconnect` còn đọc `winnerId`, `players`, `isBankrupt`** —
+> đều là trường riêng của Cờ Tỷ Phú, không tồn tại trên `BaseGameState`, nên `tsc` sẽ báo lỗi.
+> Cách xử lý ở phạm vi plan này: thêm `import { GameState } from './game/types';` và ép kiểu
+> **cục bộ tại đúng chỗ đó**, kèm comment giải thích:
+>
+> ```ts
+> // GameModule chưa có hook tổng quát cho "người này còn được phép vào lại không".
+> // Tạm ép kiểu về GameState — chỉ Cờ Tỷ Phú mới dùng grace-period ở phiên bản này.
+> const gs = liveRoom.gameState as GameState;
+> ```
+>
+> Đây là **giới hạn kiến trúc đã biết**, không phải lỗi. Nếu sau này No Thanks!/Skull cũng cần
+> grace-period, hãy bổ sung hook `canRejoin(state, playerId): boolean` vào `GameModule`.
 
 - [ ] **Bước 7: Xác minh bằng máy**
 

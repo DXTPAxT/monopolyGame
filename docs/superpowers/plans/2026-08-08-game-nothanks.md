@@ -37,6 +37,26 @@ cd backend  && npm test && npx tsc --noEmit
 cd frontend && npx tsc -b && npm run build
 ```
 
+## Bài học rút từ đợt thực thi Plan 1 — đọc trước khi bắt đầu
+
+Bốn điều này đã thật sự gây mất thời gian ở plan trước. Tránh lặp lại:
+
+1. **Luôn chạy `npx tsc --noEmit` kèm `npm test`, không bao giờ chỉ chạy `npm test`.**
+   TypeScript bắt được cả một lớp lỗi mà vitest không thấy — nhất là chỗ `viewFor` phải khớp
+   `BaseGameState & Record<string, unknown>`. Nếu `viewFor` báo lỗi kiểu, ép qua `unknown`:
+   `viewFor: (state) => ({ … }) as unknown as BaseGameState & Record<string, unknown>`.
+
+2. **Test KHÔNG được phụ thuộc vào ngẫu nhiên thật.** Ở Plan 1 có một test dùng xúc xắc thật
+   nên hỏng ngẫu nhiên khoảng 1/6 số lần chạy — mất công điều tra vô ích. Trong plan này:
+   `buildDeck` nhận `rng` nên test luôn truyền hàm tất định; **các test về luồng chơi phải tự
+   gán thẳng `s.deck` và `s.currentCard`** thay vì dựa vào bài được xáo.
+
+3. **Đừng để lại biến chết.** Khi thay một khối code, xoá luôn các biến phía trên chỉ phục vụ
+   khối cũ.
+
+4. **Nếu một bước "viết test cho đỏ" mà test lại xanh ngay**, đừng lờ đi — hãy nói rõ trong
+   báo cáo. Nó thường có nghĩa là test chưa kiểm đúng thứ cần kiểm.
+
 ---
 
 ## File Structure
