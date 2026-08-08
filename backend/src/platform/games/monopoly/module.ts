@@ -204,6 +204,12 @@ export const monopolyModule: GameModule<GameState> = {
     }
   },
 
+  rejoinableName: (state, playerId) => {
+    const p = state.players.find((pp) => pp.id === playerId);
+    // Đã phá sản thì không còn gì để quay lại.
+    return p && !p.isBankrupt ? p.name : null;
+  },
+
   timerSeconds: (state) => {
     // Pha xếp thứ tự lượt không có "lượt" để đếm giờ.
     if (state.phase !== 'playing' || state.winnerId) return null;

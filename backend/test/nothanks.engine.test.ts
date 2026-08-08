@@ -165,3 +165,21 @@ describe('vòng đời', () => {
     expect(s.players[0].id).toBe('p1_moi');
   });
 });
+
+describe('rejoinableName — ai đáng chờ khi rớt mạng', () => {
+  it('người còn trong ván thì trả về tên', () => {
+    const s = vanMoi(3);
+    expect(noThanksModule.rejoinableName(s, 'p1')).toBe('p1');
+  });
+
+  it('người không có trong ván thì trả null', () => {
+    const s = vanMoi(3);
+    expect(noThanksModule.rejoinableName(s, 'khong_ton_tai')).toBe(null);
+  });
+
+  it('ván đã kết thúc thì không chờ ai nữa', () => {
+    const s = vanMoi(3);
+    s.finished = true;
+    expect(noThanksModule.rejoinableName(s, 'p1')).toBe(null);
+  });
+});

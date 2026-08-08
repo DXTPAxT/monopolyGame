@@ -74,6 +74,13 @@ export const noThanksModule: GameModule<NoThanksState> = {
     state.winnerIds = state.winnerIds.map((id) => (id === oldId ? newId : id));
   },
 
+  rejoinableName: (state, playerId) => {
+    // Ván đã xong thì không còn gì để quay lại.
+    if (state.finished) return null;
+    const p = state.players.find((pp) => pp.id === playerId);
+    return p ? p.name : null;
+  },
+
   // Game này không dùng đồng hồ lượt ở phiên bản đầu.
   timerSeconds: () => null,
   onTimeout: () => null,

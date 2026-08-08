@@ -12,7 +12,7 @@ import {
   relinkPlayer
 } from './game/gameManager';
 import { getGameModule } from './platform/registry';
-import { RoomSettings, GameState } from './game/types';
+import { RoomSettings } from './game/types';
 import { ReconnectRegistry } from './realtime/reconnect';
 import { pushLog } from './utils/helpers';
 
@@ -374,20 +374,20 @@ io.on('connection', (socket) => {
     const token = socketToToken.get(socket.id);
     socketToToken.delete(socket.id);
 
-    // Nếu đang trong ván & người chơi chưa phá sản → cho thời gian grace để vào lại
-    // Ghi chú: đồng hồ chờ (grace period) hiện chỉ có ý nghĩa với Cờ Tỷ Phú (dựa vào
-    // winnerId/isBankrupt đặc thù game này) — ép kiểu cục bộ để giữ đúng hành vi cũ,
-    // vì GameModule chưa có hook tổng quát cho "người chơi này còn khả năng vào lại không".
+    // Đang trong ván và module nói người này còn đáng chờ → cho thời gian grace để vào lại.
+    // Hỏi module (`rejoinableName`) thay vì tự đọc winnerId/isBankrupt, nhờ vậy mọi game
+    // dùng chung nhánh này mà không phải ép kiểu về GameState.
     if (token) {
       const entry = reconnectRegistry.get(token);
       const liveRoom = entry ? getRoom(entry.roomCode) : undefined;
-      const gs = liveRoom?.gameState as GameState | undefined;
-      if (liveRoom && liveRoom.gameStarted && gs && !gs.winnerId) {
-        const p = gs.players.find((pp) => pp.id === socket.id);
-        if (p && !p.isBankrupt) {
+      const gs = liveRoom?.gameState;
+      if (liveRoom && liveRoom.gameStarted && gs) {
+        const mod = getGameModule(liveRoom.settings.gameId);
+        const tenChoVao = mod.isFinished(gs) ? null : mod.rejoinableName(gs, socket.id);
+        if (tenChoVao) {
           reconnectRegistry.markDisconnected(token, Date.now());
-          pushLog(gs, `${p.name} mất kết nối — chờ tối đa ${GRACE_MS / 1000}s để vào lại...`);
-          broadcastState(liveRoom.roomCode, `${p.name} mất kết nối.`);
+          pushLog(gs, `${tenChoVao} mất kết nối — chờ tối đa ${GRACE_MS / 1000}s để vào lại...`);
+          broadcastState(liveRoom.roomCode, `${tenChoVao} mất kết nối.`);
           const t = setTimeout(() => {
             reconnectRegistry.remove(token);
             graceTimers.delete(token);

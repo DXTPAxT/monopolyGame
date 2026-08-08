@@ -57,6 +57,16 @@ export interface GameModule<S extends BaseGameState = BaseGameState> {
   /** Đổi id cũ → id mới bên trong state khi người chơi reconnect. */
   relinkPlayer(state: S, oldId: string, newId: string): void;
 
+  /**
+   * Người này rớt mạng thì có đáng chờ để vào lại không?
+   * Trả TÊN HIỂN THỊ nếu có (platform dùng để ghi log), hoặc null nếu không đáng chờ
+   * (đã phá sản / bị loại / không còn trong ván).
+   *
+   * Có hook này thì `index.ts` mới không phải ép kiểu về `GameState` để đọc
+   * `winnerId`/`isBankrupt` — hai trường chỉ Cờ Tỷ Phú mới có.
+   */
+  rejoinableName(state: S, playerId: string): string | null;
+
   /** Số giây đồng hồ lượt, hoặc null nếu game không dùng đồng hồ. */
   timerSeconds(state: S): number | null;
 

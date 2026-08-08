@@ -205,3 +205,20 @@ describe('monopolyModule — thứ tự log khi rời phòng (chống hồi quy)
     expect(monopolyModule.onPlayerLeave(s, 'p1')).toBe(null);
   });
 });
+
+describe('monopolyModule — rejoinableName', () => {
+  it('người chưa phá sản thì trả về tên', () => {
+    const s = playingState();
+    expect(monopolyModule.rejoinableName(s, 'p1')).toBe('p1');
+  });
+
+  it('người đã phá sản thì trả null (không chờ nữa)', () => {
+    const s = playingState();
+    s.players[0].isBankrupt = true;
+    expect(monopolyModule.rejoinableName(s, 'p1')).toBe(null);
+  });
+
+  it('id lạ thì trả null', () => {
+    expect(monopolyModule.rejoinableName(playingState(), 'ma')).toBe(null);
+  });
+});

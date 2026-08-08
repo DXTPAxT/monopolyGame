@@ -29,3 +29,17 @@ describe('registry', () => {
     expect(ds[0]).toHaveProperty('minPlayers');
   });
 });
+
+describe('registry — mọi module phải cài đủ hook vòng đời', () => {
+  it('có đủ 11 hook bắt buộc, không module nào thiếu', () => {
+    const hooks = [
+      'init', 'handleAction', 'viewFor', 'isFinished', 'onPlayerLeave',
+      'shouldAbort', 'relinkPlayer', 'rejoinableName', 'timerSeconds', 'onTimeout',
+    ] as const;
+    for (const [key, mod] of Object.entries(GAME_MODULES)) {
+      for (const h of hooks) {
+        expect(typeof (mod as unknown as Record<string, unknown>)[h], `${key}.${h}`).toBe('function');
+      }
+    }
+  });
+});
