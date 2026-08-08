@@ -61,6 +61,14 @@ cd frontend && npx tsc -b && npm run build
    tự các dòng có ý nghĩa với người chơi. Ở Plan 1 đã có một lỗi đúng kiểu này lọt qua vì
    không test nào bắt được.
 
+5. **`GameModule` có ĐỦ 10 hook bắt buộc** — thiếu một cái là `tsc` đỏ ngay:
+   `init`, `handleAction`, `viewFor`, `isFinished`, `onPlayerLeave`, `shouldAbort`,
+   `relinkPlayer`, **`rejoinableName`**, `timerSeconds`, `onTimeout`.
+   `rejoinableName` là hook thêm sau khi làm xong Plan 2 — nó trả **tên hiển thị** nếu người
+   rớt mạng còn đáng chờ 60s để vào lại, hoặc `null` nếu không (đã bị loại / ván đã xong).
+   Có test trong `backend/test/platform.registry.test.ts` quét đủ 10 hook cho mọi module.
+   Mở `backend/src/platform/types.ts` đọc chữ ký chính xác trước khi viết module.
+
 ---
 
 ## File Structure
@@ -1310,6 +1318,13 @@ export const skullModule: GameModule<SkullState> = {
   },
 
   shouldAbort: (state) => alivePlayers(state).length < 2 && !state.finished,
+
+  rejoinableName: (state, playerId) => {
+    // Ván xong hoặc đã bị loại thì không đáng chờ 60s nữa.
+    if (state.finished) return null;
+    const p = state.players.find((x) => x.id === playerId);
+    return p && !p.eliminated ? p.name : null;
+  },
 
   relinkPlayer: (state, oldId, newId) => {
     state.players.forEach((p) => { if (p.id === oldId) p.id = newId; });

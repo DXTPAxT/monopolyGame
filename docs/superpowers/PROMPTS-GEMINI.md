@@ -401,6 +401,8 @@ Quy tắc lọc:
 - `hand` (thẻ trên tay) và `stack` (thẻ đã đặt úp): CHỈ chủ nhân được thấy loại thẻ. Người khác chỉ được biết SỐ LƯỢNG (`handCount`, `stackCount`), còn mảng phải là rỗng `[]`.
 - `revealed` (thẻ đã lật): ai cũng thấy, không lọc.
 
+LƯU Ý: `GameModule` có ĐỦ 10 hook bắt buộc, thiếu một cái là tsc đỏ ngay: init, handleAction, viewFor, isFinished, onPlayerLeave, shouldAbort, relinkPlayer, rejoinableName, timerSeconds, onTimeout. Mở `backend/src/platform/types.ts` đọc chữ ký chính xác trước khi viết. Có test trong `backend/test/platform.registry.test.ts` quét đủ 10 hook cho mọi module.
+
 Plan có một bộ test riêng để kiểm chuyện này, trong đó có một test khẳng định chuỗi JSON của view KHÔNG chứa chữ "skull" ở phần dữ liệu người khác. Test đó phải xanh.
 
 CÁCH LÀM:
