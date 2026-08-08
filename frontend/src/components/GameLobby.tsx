@@ -53,6 +53,7 @@ function Toggle({
 }
 
 const DEFAULT_SETTINGS: RoomSettings = {
+  gameId: 'monopoly',
   startingMoney: 2000,
   gameMode: 'classic',
   houseRules: { freeParkingJackpot: false, doubleGo: false, turnTimerSec: null, allowJailDoublesContinue: false, sellDeedOutright: false, airportMode: true },

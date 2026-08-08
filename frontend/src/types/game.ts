@@ -114,6 +114,7 @@ export interface HouseRules {
   airportMode: boolean;
 }
 export interface RoomSettings {
+  gameId: 'monopoly' | 'nothanks' | 'skull';
   startingMoney: number;
   gameMode: GameMode;
   houseRules: HouseRules;
