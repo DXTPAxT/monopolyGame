@@ -1,7 +1,7 @@
-import { Room, Player, GameState, DEFAULT_ROOM_SETTINGS } from './types';
+import { Room, Player, DEFAULT_ROOM_SETTINGS } from './types';
+import type { BaseGameState } from '../platform/types';
 import { generateRoomCode, getPlayerColor, pushLog } from '../utils/helpers';
-import { initializeGame, declareBankruptcy } from './gameEngine';
-import { removeFromTurnOrder } from './engine/turnOrder';
+import { getGameModule } from '../platform/registry';
 
 function makePlayer(id: string, name: string, index: number): Player {
   return {
@@ -57,8 +57,9 @@ export function joinRoom(roomCode: string, playerName: string, socketId: string)
     return { error: 'Trận đấu trong phòng này đã bắt đầu!' };
   }
 
-  if (room.players.length >= 6) {
-    return { error: 'Phòng đã đầy (tối đa 6 người chơi)!' };
+  const mod = getGameModule(room.settings.gameId);
+  if (room.players.length >= mod.maxPlayers) {
+    return { error: `Phòng đã đầy (tối đa ${mod.maxPlayers} người chơi)!` };
   }
 
   // Tránh trùng tên hiển thị
@@ -73,7 +74,8 @@ export function joinRoom(roomCode: string, playerName: string, socketId: string)
   return { room, player: newPlayer };
 }
 
-export function startGame(roomCode: string, hostSocketId: string): { gameState: GameState } | { error: string } {
+export function startGame(roomCode: string, hostSocketId: string):
+  { gameState: BaseGameState } | { error: string } {
   const code = roomCode.toUpperCase();
   const room = rooms.get(code);
 
@@ -85,14 +87,22 @@ export function startGame(roomCode: string, hostSocketId: string): { gameState: 
     return { error: 'Chỉ có chủ phòng mới có quyền bắt đầu trận đấu!' };
   }
 
-  if (room.players.length < 2) {
-    return { error: 'Cần ít nhất 2 người chơi để bắt đầu trận đấu!' };
+  const mod = getGameModule(room.settings.gameId);
+  if (room.players.length < mod.minPlayers) {
+    return { error: `Cần ít nhất ${mod.minPlayers} người chơi để bắt đầu trận đấu!` };
+  }
+  if (room.players.length > mod.maxPlayers) {
+    return { error: `Game này chỉ chơi được tối đa ${mod.maxPlayers} người!` };
   }
 
   room.gameStarted = true;
-  room.gameState = initializeGame(code, room.players, room.settings);
-  
-  return { gameState: room.gameState };
+  // Dùng biến cục bộ rồi mới gán: `mod.init(...)` trả kiểu `any` (vì mod là
+  // GameModule<any>) nên TS không thể tự thu hẹp `room.gameState` (khai báo
+  // BaseGameState | null) về non-null nếu đọc lại qua property ngay sau khi gán.
+  const gameState = mod.init(code, room.players, room.settings);
+  room.gameState = gameState;
+
+  return { gameState };
 }
 
 export function restartGame(roomCode: string, hostSocketId: string): { room: Room } | { error: string } {
@@ -134,12 +144,7 @@ export function relinkPlayer(roomCode: string, oldId: string, newId: string): bo
 
   const gs = room.gameState;
   if (gs) {
-    gs.players.forEach((p) => { if (p.id === oldId) p.id = newId; });
-    gs.tiles.forEach((t) => { if (t.ownerId === oldId) t.ownerId = newId; });
-    if (gs.pendingPayment) {
-      if (gs.pendingPayment.fromPlayerId === oldId) gs.pendingPayment.fromPlayerId = newId;
-      if (gs.pendingPayment.toPlayerId === oldId) gs.pendingPayment.toPlayerId = newId;
-    }
+    getGameModule(room.settings.gameId).relinkPlayer(gs, oldId, newId);
   }
   return true;
 }
@@ -150,7 +155,7 @@ export function leaveRoom(socketId: string): {
   playersLeft: Player[];
   wasHost: boolean;
   newHostId?: string;
-  gameStateUpdate?: GameState | null;
+  gameStateUpdate?: BaseGameState | null;
 } | null {
   const roomCode = socketToRoomMap.get(socketId);
   if (!roomCode) return null;
@@ -160,43 +165,22 @@ export function leaveRoom(socketId: string): {
   if (!room) return null;
 
   const wasHost = room.hostId === socketId;
-  const playerIndex = room.players.findIndex(p => p.id === socketId);
-  let playerWhoLeftName = 'Người chơi';
 
-  if (playerIndex !== -1) {
-    playerWhoLeftName = room.players[playerIndex].name;
-  }
+  // Nếu game đã bắt đầu, để module tự quyết cách xử lý người rời đi
+  // (Cờ Tỷ Phú: phá sản; game khác: loại khỏi ván…).
+  let gameStateUpdate: BaseGameState | null = null;
+  if (room.gameStarted && room.gameState) {
+    const mod = getGameModule(room.settings.gameId);
+    const moTa = mod.onPlayerLeave(room.gameState, socketId);
+    if (moTa) pushLog(room.gameState, moTa);
+    gameStateUpdate = room.gameState;
 
-  // Nếu game đã bắt đầu, thay vì xóa người chơi ngay lập tức làm lỗi game,
-  // chúng ta đánh dấu họ phá sản trong gameState
-  let gameStateUpdate: GameState | null = null;
-  if (room.gameStarted && room.gameState && playerIndex !== -1) {
-    if (room.gameState.phase === 'turn_order') {
-      // Chưa vào trận thật — loại khỏi pha xếp lượt, KHÔNG tuyên bố phá sản
-      pushLog(room.gameState, `[KẾT NỐI] ${playerWhoLeftName} đã thoát khi đang chọn thứ tự lượt.`);
-      removeFromTurnOrder(room.gameState, socketId);
-      gameStateUpdate = room.gameState;
-    } else {
-      const playerInGame = room.gameState.players.find(p => p.id === socketId);
-      if (playerInGame && !playerInGame.isBankrupt) {
-        pushLog(room.gameState, `[KẾT NỐI] ${playerWhoLeftName} đã thoát khỏi phòng.`);
-
-        // Chuyển lượt tạm thời về người vừa thoát để thực hiện phá sản tự động
-        const activeIdx = room.gameState.players.findIndex(p => p.id === socketId);
-        if (activeIdx !== -1) {
-          room.gameState.activePlayerIndex = activeIdx;
-          declareBankruptcy(room.gameState);
-          gameStateUpdate = room.gameState;
-        }
-      }
+    // Ván không thể tiếp tục → cả phòng về sảnh.
+    if (mod.shouldAbort(room.gameState)) {
+      room.gameStarted = false;
+      room.gameState = null;
+      gameStateUpdate = null;
     }
-  }
-
-  // Còn dưới 2 người trong pha xếp lượt → huỷ ván, cả phòng về lobby
-  if (room.gameStarted && room.gameState?.phase === 'turn_order' && room.gameState.players.length < 2) {
-    room.gameStarted = false;
-    room.gameState = null;
-    gameStateUpdate = null;
   }
 
   // Xóa khỏi danh sách phòng chờ/người chơi của room

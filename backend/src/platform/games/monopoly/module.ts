@@ -4,7 +4,7 @@
 // Spec: docs/superpowers/specs/2026-08-08-multi-game-platform-design.md §A6
 // ============================================================
 
-import { GameModule, GameAction, ActionResult } from '../../types';
+import { GameModule, GameAction, ActionResult, BaseGameState } from '../../types';
 import { GameState, Player, RoomSettings } from '../../../game/types';
 import {
   initializeGame, rollDiceAndMove, buyProperty, buildHouse, endTurn, confirmLanding,
@@ -159,7 +159,10 @@ export const monopolyModule: GameModule<GameState> = {
   handleAction,
 
   // Cờ Tỷ Phú công khai toàn bộ — không có gì phải giấu.
-  viewFor: (state) => state,
+  // Ép kiểu qua `unknown`: GameState là interface đóng (không index signature) nên
+  // TS không tự nhận nó khớp `Record<string, unknown>` dù cấu trúc thực tế thoả mãn.
+  // Không đổi hành vi lúc chạy — vẫn trả về đúng object `state` truyền vào.
+  viewFor: (state) => state as unknown as BaseGameState & Record<string, unknown>,
 
   isFinished: (state) => !!state.winnerId,
 

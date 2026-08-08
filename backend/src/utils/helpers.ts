@@ -26,7 +26,8 @@ export function getPlayerColor(index: number): string {
   return PLAYER_COLORS[index % PLAYER_COLORS.length];
 }
 
-import { GameState, LOG_CAP } from '../game/types';
+import { LOG_CAP } from '../game/types';
+import { BaseGameState } from '../platform/types';
 
 /**
  * Đẩy một dòng log và cắt trần.
@@ -34,8 +35,12 @@ import { GameState, LOG_CAP } from '../game/types';
  *
  * Đặt ở helpers.ts (không phải gameEngine.ts) để các module trong engine/
  * gọi được mà không tạo vòng lặp import — gameEngine.ts đã import chúng rồi.
+ *
+ * Nhận `BaseGameState` (không phải `GameState`) để mọi GameModule (Monopoly, và
+ * các game sau này) đều gọi chung được — `GameState` là kiểu con của `BaseGameState`
+ * nên mọi lệnh gọi cũ vẫn hợp lệ.
  */
-export function pushLog(state: GameState, message: string): void {
+export function pushLog(state: BaseGameState, message: string): void {
   state.logs.push(message);
   if (state.logs.length > LOG_CAP) {
     state.logs.splice(0, state.logs.length - LOG_CAP);
