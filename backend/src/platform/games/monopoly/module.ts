@@ -202,7 +202,11 @@ export const monopolyModule: GameModule<GameState> = {
   timerSeconds: (state) => {
     // Pha xếp thứ tự lượt không có "lượt" để đếm giờ.
     if (state.phase !== 'playing' || state.winnerId) return null;
-    return state.settings.houseRules.turnTimerSec;
+    const sec = state.settings.houseRules.turnTimerSec;
+    // Timer tính theo "không hoạt động": mỗi lần armTurnTimer hỏi lại hàm này
+    // (tức mỗi lần có broadcastState) là một lần lùi hạn giờ về hiện tại + sec.
+    if (sec) state.turnDeadline = Date.now() + sec * 1000;
+    return sec;
   },
 
   onTimeout: (state) => {
