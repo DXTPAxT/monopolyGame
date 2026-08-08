@@ -33,6 +33,10 @@
 | **15** | **Coup — engine phần B: chọn lá, đổi bài** | ⇡ Task 3 | Chưa |
 | **16** | **Coup — module + `viewFor` + registry** | ⇡ Task 4 | Chưa |
 | **17** | **Coup — quét chống treo ván + giao diện** | ⇡ Task 5 | ✅ **Chơi được** |
+| **18** | **Hướng dẫn chơi — khung tour dùng chung** | `plans/2026-08-09-huong-dan-choi.md` Task 1 | Chưa |
+| **19** | **Hướng dẫn chơi — Đảo Chính + nối vào sảnh** | ⇡ Task 2 | ✅ **Xem được** |
+| **20** | **Hướng dẫn chơi — Sọ & Hoa Hồng** | ⇡ Task 3 | ✅ |
+| **21** | **Hướng dẫn chơi — Không Cảm Ơn! + chốt sổ** | ⇡ Task 4 | ✅ |
 
 > Phiên 1–12 đã xong (334 test xanh). Làm game thứ tư thì bắt đầu thẳng từ **phiên 13**.
 > ⚠️ **Phiên 14 là phiên dễ sai nhất của đợt Coup** — nó dựng toàn bộ luồng thách/chặn.
@@ -695,6 +699,161 @@ KHI XONG, BÁO CÁO:
 
 ---
 
+## Phiên 18 — Hướng dẫn chơi: khung tour dùng chung
+
+```
+Bạn đang làm trong dự án nền tảng game bàn cờ online (Node + TypeScript + Socket.IO backend, React 19 + Vite + TailwindCSS 3 frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: nền tảng đã có 4 game chạy được. Giờ làm HƯỚNG DẪN CHƠI TƯƠNG TÁC: người chơi bấm nút ở sảnh, màn hình game hiện lên với từng phần sáng lên lần lượt, có đường chỉ, chú thích, các bước và nút Bỏ qua. Đây là phiên ĐẦU TIÊN của 4 phiên, chỉ làm khung dùng chung — chưa nhìn thấy gì trên màn hình.
+
+NHIỆM VỤ: thực hiện **Task 1** trong `docs/superpowers/plans/2026-08-09-huong-dan-choi.md`.
+
+CÁCH LÀM:
+1. Đọc TOÀN BỘ file plan, đặc biệt "Global Constraints", mục "⚠️ CÁI BẪY LỚN NHẤT CỦA CẢ PLAN", và "Task 1".
+2. Đọc thêm `docs/superpowers/specs/2026-08-09-huong-dan-choi-design.md` mục 3, 5, 6.
+3. Làm ĐÚNG từng bước. Plan đã viết sẵn TOÀN BỘ code — dùng đúng code đó, đừng cải tiến, đừng đổi tên biến, đừng đổi class Tailwind.
+4. TDD cho phần hàm thuần: viết test trước → chạy cho ĐỎ → viết code → chạy cho XANH.
+
+ĐIỂM DỄ SAI CỦA PHIÊN NÀY:
+- Trong `TourOverlay.tsx`, câu lệnh tìm phần tử PHẢI là `document.querySelector(\`#tour-san-khau [data-tour="${step.anchor}"]\`)`. TUYỆT ĐỐI KHÔNG được viết `querySelector('[data-tour=...]')` trần trụi. Lý do nằm ở mục "CÁI BẪY LỚN NHẤT" trong plan — bỏ phần `#tour-san-khau` thì tour sẽ hỏng, nhưng CHỈ hỏng khi mở giữa ván thật, nên rất dễ lọt.
+- Việc đo vị trí phải nằm trong `requestAnimationFrame`. Đo ngay lập tức sẽ bắt được vị trí của bước TRƯỚC ĐÓ vì ván giả của bước mới chưa render xong.
+- `viTri.ts` KHÔNG được đọc `window`. Mọi kích thước màn hình truyền vào bằng tham số — đó là lý do nó test được.
+- `tourRegistry.ts` ở phiên này để RỖNG (chỉ có comment). Đừng import kịch bản game nào, chúng chưa tồn tại.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- ĐÂY LÀ ĐỢT CHỈ ĐỘNG FRONTEND. KHÔNG sửa bất cứ thứ gì trong `backend/`.
+- Chỉ TẠO file mới trong `frontend/src/components/tour/` và `frontend/src/games/tourRegistry.ts`.
+- KHÔNG sửa file nào đang có ở phiên này.
+- KHÔNG thêm thư viện npm. Cấm dùng intro.js / shepherd.js / driver.js / @testing-library. Không sửa package.json.
+- Comment code bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: chạy `cd frontend; npx vitest run` (phải ra 56) và `cd backend; npm test` (phải ra 705). Không đúng hai con số này thì DỪNG và báo.
+
+KHI XONG, BÁO CÁO:
+- Số test frontend trước và sau (phải TĂNG), số test backend (phải vẫn đúng 705).
+- Kết quả `cd frontend; npx tsc -b` và `npm run build`.
+- Dán ra dòng code `querySelector` trong TourOverlay.tsx để tôi xác nhận có `#tour-san-khau`.
+- Bạn làm KHÁC plan ở chỗ nào, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 19 — Hướng dẫn chơi: Đảo Chính + nối vào sảnh
+
+```
+Bạn đang làm trong dự án nền tảng game bàn cờ online (React 19 + Vite + TailwindCSS 3 frontend, Node + TypeScript backend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: phiên trước đã tạo xong khung tour dùng chung trong `frontend/src/components/tour/`. Giờ viết kịch bản cho game Đảo Chính và nối nút vào sảnh — đây là phiên ĐẦU TIÊN nhìn thấy kết quả trên màn hình.
+
+NHIỆM VỤ: thực hiện **Task 2** trong `docs/superpowers/plans/2026-08-09-huong-dan-choi.md`.
+
+CÁCH LÀM:
+1. Đọc TOÀN BỘ file plan, đặc biệt "Global Constraints" và "Task 2".
+2. Mở `frontend/src/games/coup/CoupView.tsx` và `frontend/src/games/coup/types.ts` đọc kỹ TRƯỚC KHI viết — bạn cần biết chính xác tên trường của `CoupViewState` và `CoupPlayerView`, và cấu trúc JSX để gắn điểm neo.
+3. Làm ĐÚNG từng bước. Plan đã viết sẵn toàn bộ code kịch bản và bảng 8 điểm neo cần gắn.
+
+ĐIỂM DỄ SAI NHẤT — GẮN ĐIỂM NEO:
+Bảng ở Bước 2.2 liệt kê 8 chỗ, mỗi chỗ chỉ THÊM MỘT THUỘC TÍNH `data-tour={...}` vào thẻ JSX có sẵn. TUYỆT ĐỐI KHÔNG đổi class, KHÔNG đổi cấu trúc thẻ, KHÔNG đổi logic, KHÔNG bọc thêm thẻ div mới. Nếu bạn thấy phải đổi cấu trúc JSX mới gắn được — DỪNG và báo cho tôi.
+
+ĐIỂM DỄ SAI THỨ HAI — VÁN GIẢ PHẢI GIẤU BÀI ĐÚNG NHƯ SERVER:
+Trong hàm `nguoi()` của `tour.ts`, lá của NGƯỜI KHÁC phải để `role: null`, chỉ lá của chính người xem mới có vai thật. Đây là cách `viewFor` bên server làm. Nếu bạn để lộ vai thật của đối thủ thì ván giả dạy sai — người học tưởng mình nhìn được bài đối thủ.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- KHÔNG sửa gì trong `backend/`. `cd backend; npm test` phải vẫn đúng 705.
+- KHÔNG sửa gì trong `frontend/src/components/tour/` (đã xong ở phiên trước). Nếu bạn thấy khung tour có lỗi, DỪNG và báo — đừng tự sửa.
+- Với `CoupView.tsx`: CHỈ được thêm 1 dòng import và 8 thuộc tính `data-tour`. Không gì khác.
+- Với `GameLobby.tsx` và `MiniGameScreen.tsx`: chỉ thêm import, thêm state, thêm khối JSX như plan ghi. KHÔNG dọn dẹp code sẵn có, KHÔNG refactor.
+- KHÔNG thêm thư viện npm.
+- Comment code bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd frontend; npx vitest run` và `cd backend; npm test` — ghi lại hai con số.
+
+KHI XONG, BÁO CÁO:
+- Số test frontend và backend trước/sau (backend phải vẫn đúng 705).
+- Kết quả `cd frontend; npx tsc -b` và `npm run build`.
+- Chạy `cd frontend; Select-String -Pattern "data-tour" -Path src\games\coup\CoupView.tsx` và dán kết quả — tôi cần thấy đủ 8 dòng.
+- Chạy `git diff --stat` và dán kết quả, để tôi xác nhận bạn không sửa file ngoài danh sách.
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 20 — Hướng dẫn chơi: Sọ & Hoa Hồng
+
+```
+Bạn đang làm trong dự án nền tảng game bàn cờ online (React 19 + Vite + TailwindCSS 3 frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: khung tour và kịch bản Đảo Chính đã xong, nút hướng dẫn ở sảnh đã chạy. Giờ chỉ lặp lại đúng khuôn mẫu đó cho game Sọ & Hoa Hồng.
+
+NHIỆM VỤ: thực hiện **Task 3** trong `docs/superpowers/plans/2026-08-09-huong-dan-choi.md`.
+
+CÁCH LÀM:
+1. Đọc "Global Constraints" và "Task 3" trong plan.
+2. Đọc `frontend/src/games/coup/tour.ts` để thấy khuôn mẫu một kịch bản đã hoàn chỉnh.
+3. Mở `frontend/src/games/skull/SkullView.tsx` và `frontend/src/games/skull/types.ts` đọc kỹ trước khi viết.
+4. Làm ĐÚNG từng bước. Plan đã viết sẵn toàn bộ code và bảng 7 điểm neo.
+
+ĐIỂM DỄ SAI NHẤT CỦA PHIÊN NÀY:
+Điểm neo số 6 (`oKhaiGia`) và số 7 (`nutDauGia`) nằm ở hai thẻ có class GIỐNG HỆT NHAU: `<div className="flex items-center gap-2">`. Phân biệt bằng nhánh pha bao ngoài — số 6 nằm trong `{s.phase === 'placing' && (...)}`, số 7 nằm trong `{s.phase === 'bidding' && (...)}`. Gắn nhầm thì `tsc` vẫn xanh, build vẫn chạy, chỉ có tour trỏ sai chỗ ở hai bước. Đọc kỹ trước khi gắn.
+
+ĐIỂM DỄ SAI THỨ HAI: trong hàm `banChoi()` của `tour.ts`, thẻ của NGƯỜI KHÁC phải để `hand: []` và `stack: []`, chỉ lộ `handCount`/`stackCount`. Đó là cách `viewFor` bên server làm. Để lộ loại thẻ là dạy sai người học.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- KHÔNG sửa gì trong `backend/`. Con số 705 test phải giữ nguyên.
+- KHÔNG sửa gì trong `frontend/src/components/tour/`, `GameLobby.tsx`, `MiniGameScreen.tsx`, hay bất cứ file nào của Đảo Chính. Ba file đó đã xong.
+- Với `SkullView.tsx`: CHỈ thêm 1 dòng import và 7 thuộc tính `data-tour`.
+- Với `tourRegistry.ts`: chỉ thêm 1 import và 1 dòng.
+- KHÔNG thêm thư viện npm. Comment bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd frontend; npx vitest run` và `cd backend; npm test` — ghi lại hai con số.
+
+KHI XONG, BÁO CÁO:
+- Hai con số test trước/sau.
+- Kết quả `cd frontend; npx tsc -b` và `npm run build`.
+- Chạy `cd frontend; Select-String -Pattern "data-tour" -Path src\games\skull\SkullView.tsx` và dán kết quả — phải đủ 7 dòng.
+- Nói rõ bạn phân biệt điểm neo #6 và #7 bằng cách nào.
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 21 — Hướng dẫn chơi: Không Cảm Ơn! + chốt sổ
+
+```
+Bạn đang làm trong dự án nền tảng game bàn cờ online (React 19 + Vite + TailwindCSS 3 frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: khung tour và kịch bản của Đảo Chính, Sọ & Hoa Hồng đã xong. Đây là phiên cuối — làm nốt game thứ ba rồi chốt sổ tài liệu.
+
+NHIỆM VỤ: thực hiện **Task 4** trong `docs/superpowers/plans/2026-08-09-huong-dan-choi.md`.
+
+CÁCH LÀM:
+1. Đọc "Global Constraints" và "Task 4" trong plan.
+2. Đọc `frontend/src/games/skull/tour.ts` để thấy khuôn mẫu.
+3. Mở `frontend/src/games/nothanks/NoThanksView.tsx` và `types.ts` đọc kỹ trước khi viết.
+4. Làm ĐÚNG từng bước. Plan đã viết sẵn toàn bộ code, bảng 5 điểm neo, và nội dung cần thêm vào `docs/PROGRESS.md`.
+
+LƯU Ý: hai điểm neo cuối (`chipCuaToi`, `dayBai`) nằm bên trong `s.players.map(...)`, nên phải gắn có điều kiện `p.id === playerId ? NEO.x : undefined` — nếu gắn vô điều kiện thì cả ba người chơi đều mang cùng một `data-tour` và tour sẽ trỏ vào người đầu danh sách thay vì vào bạn.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- KHÔNG sửa gì trong `backend/`. Con số 705 test phải giữ nguyên.
+- KHÔNG sửa gì trong `frontend/src/components/tour/`, `GameLobby.tsx`, `MiniGameScreen.tsx`, hay file của hai game đã làm.
+- Với `NoThanksView.tsx`: CHỈ thêm 1 dòng import và 5 thuộc tính `data-tour`.
+- KHÔNG thêm thư viện npm. Comment bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd frontend; npx vitest run` và `cd backend; npm test` — ghi lại hai con số.
+
+KHI XONG, BÁO CÁO:
+- Hai con số test trước/sau (backend phải vẫn đúng 705).
+- Kết quả `cd frontend; npx tsc -b` và `npm run build`.
+- Chạy `cd frontend; Select-String -Pattern "data-tour" -Path src\games\nothanks\NoThanksView.tsx` và dán kết quả — phải đủ 5 dòng.
+- Xác nhận đã cập nhật `docs/PROGRESS.md`.
+- Xác nhận `TOUR_SCRIPTS` giờ có đủ 3 game: coup, skull, nothanks.
+- KIỂM THỬ TAY: plan có danh sách ở cuối, cần trình duyệt. Nếu bạn không tự mở được trình duyệt thì nói rõ và liệt kê đủ danh sách đó ra để tôi tự kiểm.
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
 ## Khi Gemini làm sai — câu nói để kéo nó về
 
 Dán nguyên câu, đừng giải thích dài:
@@ -710,3 +869,7 @@ Dán nguyên câu, đừng giải thích dài:
 | **(Coup)** Nó sửa phép quét cho test xanh | `Phép quét chống treo ván là cổng chất lượng, không phải code để chiều test. Hãy git checkout backend/test/coup.deadlockSweep.test.ts để khôi phục nguyên bản, rồi sửa onPlayerLeave trong module.ts cho tới khi mọi ca xanh.` |
 | **(Coup)** Nó bỏ cờ `choMoCuaSoChan` vì tưởng thừa | `Cờ choMoCuaSoChan không thừa. Nó tồn tại để hàng đợi pendingLoss được giải quyết TRƯỚC khi mở cửa sổ chặn — nếu không, người thua thách sẽ chặn được bằng chính lá họ sắp phải lật. Hãy khôi phục nó và chạy lại test "CA KINH ĐIỂN".` |
 | **(Coup)** `viewFor` lộ bài | `Test chống rò rỉ đang đỏ nghĩa là người chơi mở DevTools là thấy hết bài đối thủ — game mất sạch ý nghĩa. Đừng làm gì khác cho tới khi nó xanh. Kiểm đủ 4 nguồn: deck, lá úp người khác, exchangeDraw, và lá mới rút sau khi thắng thách.` |
+| **(Tour)** Nó bỏ `#tour-san-khau` trong querySelector | `Bạn đã viết querySelector trần trụi. Khi tour mở giữa ván thật, trên màn có HAI bản cùng component game, và câu lệnh đó sẽ bắt nhầm phần tử của ván THẬT nằm dưới lớp phủ. Hãy đổi lại thành querySelector('#tour-san-khau [data-tour="..."]') đúng như plan.` |
+| **(Tour)** Nó đổi cấu trúc JSX để gắn điểm neo | `Plan ghi rõ chỉ được THÊM thuộc tính data-tour vào thẻ JSX có sẵn. Bạn vừa đổi cấu trúc. Hãy git checkout file đó rồi làm lại: nếu thật sự không gắn được mà không đổi cấu trúc, dừng lại và báo cho tôi chứ đừng tự quyết.` |
+| **(Tour)** Ván giả lộ bài đối thủ | `Ván giả phải giấu bài đúng như viewFor bên server: lá của người khác để role null (Coup) hoặc hand/stack rỗng (Skull). Bạn đang để lộ vai thật, tức là dạy sai — người học sẽ tưởng trong game thật họ nhìn được bài đối thủ.` |
+| **(Tour)** Nó cài thêm thư viện tour | `Plan cấm thêm thư viện npm, kể cả intro.js, shepherd.js, driver.js. Hãy gỡ nó khỏi package.json, hoàn tác package-lock, và dùng đúng code trong plan.` |
