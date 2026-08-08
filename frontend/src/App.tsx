@@ -165,7 +165,7 @@ export default function App() {
           />
           {/* Footer bản quyền chỉ hiển thị ở màn hình chờ */}
           <footer className="text-center py-4 text-[10px] text-slate-500 font-semibold uppercase tracking-widest mt-auto border-t border-slate-950/30 shrink-0">
-            Monopoly Multiplayer Web Game MVP &copy; 2026
+            Bàn Cờ Online — Multiplayer Web Game &copy; 2026
           </footer>
         </div>
       ) : (

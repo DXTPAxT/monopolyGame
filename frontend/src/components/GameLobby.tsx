@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { Users, Key, Play, MessageSquare, Send, Copy, Check, Settings } from 'lucide-react';
 import type { Player, ChatMessage, RoomSettings } from '../types/game';
 import { TOKEN_SKINS, BOARD_SKINS, DICE_SKINS } from '../data/skins';
-import { GamePicker, duSoNguoiChoGame } from './lobby/GamePicker';
+import { GamePicker, duSoNguoiChoGame, DANH_SACH_GAME } from './lobby/GamePicker';
 
 interface GameLobbyProps {
   roomCode: string;
@@ -120,9 +120,22 @@ export function GameLobby({
         <div className="my-auto w-full max-w-md bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-3xl p-8 shadow-2xl">
           <div className="text-center mb-8">
             <h1 className="text-4xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-400 via-indigo-400 to-purple-500 bg-clip-text text-transparent uppercase animate-pulse">
-              Cờ Tỷ Phú Online
+              Bàn Cờ Online
             </h1>
-            <p className="text-slate-400 mt-2 text-sm font-medium">Phiên bản Web Multiplayer Realtime (MVP)</p>
+            <p className="text-slate-400 mt-2 text-sm font-medium">
+              Chơi cùng bạn bè qua mã phòng — chọn game sau khi vào phòng
+            </p>
+            {/* Nhắc trước có những game gì, để người mới biết đây không chỉ có Cờ Tỷ Phú. */}
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+              {DANH_SACH_GAME.map((g) => (
+                <span
+                  key={g.id}
+                  className="px-2.5 py-1 rounded-full bg-slate-950/70 border border-slate-800 text-[11px] font-semibold text-slate-300"
+                >
+                  <span aria-hidden="true">{g.emoji}</span> {g.displayName}
+                </span>
+              ))}
+            </div>
           </div>
 
           <div className="space-y-6">
