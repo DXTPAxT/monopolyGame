@@ -197,3 +197,51 @@ Plan: `docs/superpowers/plans/2026-08-08-game-skull.md`
 `checkGameOver` chỉ kết thúc khi còn đúng 1 người sống; nếu về 0 thì trả `null`. Đã kiểm:
 `gameManager.leaveRoom` gọi `shouldAbort` ngay sau `onPlayerLeave`, mà `shouldAbort` huỷ ván
 (đặt `gameState = null`) khi còn dưới 2 người sống — nên không tới được trạng thái 0 người.
+
+## ĐÃ XONG THÊM (2026-08-08, game #4 "Đảo Chính")
+Spec: `docs/superpowers/specs/2026-08-08-game-coup-design.md`
+Plan: `docs/superpowers/plans/2026-08-08-game-coup.md`
+
+- `platform/games/coup/{types,reactions,rules,engine,module}.ts` — 5 vai, 7 hành động, 7 pha.
+- **Cơ chế mới: cửa sổ phản ứng** (`reactions.ts`) — chờ NHIỀU người quyết định thách/chặn.
+  Đóng theo 4 đường độc lập: có người phản ứng / mọi người cho qua / hết giờ / danh sách rỗng.
+  File này cố ý KHÔNG import gì của Coup, để game sau nâng lên `platform/` là dùng được.
+- **Lần đầu dùng `timerSeconds`/`onTimeout`** — hook có sẵn từ đợt refactor nền tảng nhưng
+  `nothanks`/`skull` đều trả `null` nên nằm không. 20 giây, ngữ nghĩa "không hoạt động".
+- `pendingLoss` là HÀNG ĐỢI, không phải một người: thách Sát Thủ rồi thua khiến đúng một người
+  mất 2 lá trong một lượt.
+- **Thứ tự bắt buộc:** giải quyết `pendingLoss` TRƯỚC khi mở cửa sổ chặn (cờ `choMoCuaSoChan`).
+  Đảo lại là người thua thách chặn được bằng chính lá họ sắp phải lật.
+- `viewFor` giấu **4 nguồn**: `deck`, lá úp của người khác, `exchangeDraw` (2 lá Đại Sứ vừa
+  rút — nguồn dễ quên nhất vì không nằm trong `players`), và lá mới rút sau khi thắng thách.
+- `backend/test/coup.deadlockSweep.test.ts` — quét (2–6 người) × 11 kịch bản × mọi người rời,
+  cộng ca hai người rời liên tiếp (262 test).
+- Backend `tsc` sạch, toàn bộ 705 test xanh. FE `tsc -b` + `vite build` exit 0.
+
+## SỬA SAU REVIEW (2026-08-08, Coup)
+
+**Engine sạch.** Ngoài phép quét treo ván, đã chạy thêm một đợt fuzz tạm (không giữ lại trong
+repo): 2000 ván ngẫu nhiên đầy-đến-cuối (2–6 người), 1200 ván có người rời ngẫu nhiên giữa
+chừng, và ván chỉ chạy bằng `onTimeout`. Không ván nào kẹt, không ván nào không kết thúc, và
+4 bất biến luôn đúng: mỗi người **luôn đúng 2 lá**, xu không bao giờ âm, **đúng 3 lá mỗi vai**
+và **tổng luôn 15 lá** trong toàn ván, `eliminated` ⟺ hết lá úp.
+> Nếu sau này sửa engine Coup, dựng lại đợt fuzz đó là cách rẻ nhất để biết mình có làm vỡ gì.
+
+**Ba lỗi trải nghiệm đã sửa** (không phải lỗi luật):
+
+1. **Toast đỏ oan khi tranh nhau bấm.** Cửa sổ phản ứng cho nhiều người cùng thấy nút
+   [Thách]/[Chặn]/[Cho qua]. Node xử lý tuần tự nên người bấm sau nhận `ok:false` và
+   `index.ts` bắn `error_message` → toast đỏ dù họ không sai. Ca hay gặp nhất là bấm đúng lúc
+   người cuối vừa cho qua. Nay 7 guard "cửa sổ đã đóng / đã phản hồi rồi" trả `error: ''` —
+   dùng đúng cơ chế **từ chối im lặng** vốn có của `index.ts`. Câu lỗi dùng-sai-thật
+   (`Nữ Bá Tước không chặn được Viện trợ.`) giữ nguyên.
+2. **Người đang tới lượt không thấy đồng hồ.** Hết 20 giây là server tự đánh Thu nhập thay
+   họ, mà màn hình không hề báo. `DongHo` trước chỉ vẽ ở 3 pha, thiếu đúng pha quan trọng
+   nhất. Nay vẽ ở cả 4 pha, mỗi pha một câu mô tả riêng ("tự cho qua" / "lật ngẫu nhiên" /
+   "giữ nguyên bài cũ" / "tự động Thu nhập").
+3. **Nút "Nhắm X" hiện cả với mục tiêu chắc chắn bị từ chối** — Cướp người đang 0 xu. Nay
+   khoá nút và đổi nhãn thành "Không có xu".
+
+⚠️ **CHƯA kiểm thử tay trên trình duyệt** — như 3 game trước, agent không mở được trình duyệt.
+Danh sách 12 mục cần chơi thử nằm cuối `docs/superpowers/plans/2026-08-08-game-coup.md`.
+
