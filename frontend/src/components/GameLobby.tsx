@@ -441,11 +441,8 @@ export function GameLobby({
                 Đang đợi chủ phòng bắt đầu trận đấu...
               </div>
             )}
-            {players.length < 2 && isHost && (
-              <p className="text-xs text-amber-500 text-center mt-2 font-medium">
-                Cần tối thiểu 2 người chơi để bắt đầu game.
-              </p>
-            )}
+            {/* Cảnh báo thiếu/thừa người nay do <GamePicker> lo (nó biết min/max của
+                từng game), nên bỏ dòng cứng "tối thiểu 2 người" ở đây để khỏi trùng. */}
           </div>
         </div>
 
