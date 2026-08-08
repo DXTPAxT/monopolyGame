@@ -1,0 +1,31 @@
+import { describe, it, expect } from 'vitest';
+import { getGameModule, listGames, GAME_MODULES } from '../src/platform/registry';
+
+describe('registry', () => {
+  it('tra đúng module monopoly', () => {
+    expect(getGameModule('monopoly').id).toBe('monopoly');
+  });
+
+  it('id lạ thì ném lỗi rõ ràng', () => {
+    // @ts-expect-error — cố tình truyền id sai để kiểm tra hành vi lúc chạy
+    expect(() => getGameModule('khong_co')).toThrow('Không tìm thấy game: khong_co');
+  });
+
+  it('mọi module đăng ký đều nhất quán', () => {
+    for (const [key, mod] of Object.entries(GAME_MODULES)) {
+      expect(mod.id).toBe(key);
+      expect(mod.displayName.length).toBeGreaterThan(0);
+      expect(mod.description.length).toBeGreaterThan(0);
+      expect(mod.minPlayers).toBeGreaterThanOrEqual(2);
+      expect(mod.minPlayers).toBeLessThanOrEqual(mod.maxPlayers);
+      expect(mod.maxPlayers).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it('listGames trả đủ thông tin cho sảnh', () => {
+    const ds = listGames();
+    expect(ds.length).toBe(Object.keys(GAME_MODULES).length);
+    expect(ds[0]).toHaveProperty('displayName');
+    expect(ds[0]).toHaveProperty('minPlayers');
+  });
+});

@@ -121,6 +121,9 @@ describe('monopolyModule — đường thành công', () => {
     const s = playingState();
     monopolyModule.handleAction(s, 'p1', { type: 'roll_dice' });
     s.currentActionRequired = 'none';
+    // roll_dice dùng xúc xắc thật (ngẫu nhiên) — ép không phải đôi để test không bị
+    // flaky: nếu đổ đôi, endTurn() sẽ giữ nguyên lượt cho p1 (đúng luật) thay vì sang p2.
+    s.rolledDoubles = false;
     const r = monopolyModule.handleAction(s, 'p1', { type: 'end_turn' });
     expect(r.ok).toBe(true);
     expect(s.players[s.activePlayerIndex].id).toBe('p2');
