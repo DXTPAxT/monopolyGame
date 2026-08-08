@@ -136,3 +136,18 @@ Spec: `docs/specs/2026-07-02-mobile-ui-design.md`. Plan: `docs/superpowers/plans
 ## Lệnh kiểm tra nhanh trạng thái
 - Backend xanh: `cd backend && npm test` → mong đợi 191 pass (2026-07-31).
 - Frontend build: `cd frontend && npx tsc -b` (exit 0) + `npx vite build` (exit 0).
+
+## ĐÃ XONG THÊM (2026-08-08, đợt "nền tảng đa game")
+Spec: `docs/superpowers/specs/2026-08-08-multi-game-platform-design.md`
+Plan: `docs/superpowers/plans/2026-08-08-platform-refactor.md`
+
+- **Tầng platform:** `backend/src/platform/{types,registry}.ts` + hợp đồng `GameModule`
+  (init/handleAction/viewFor/isFinished/onPlayerLeave/shouldAbort/relinkPlayer/timerSeconds/onTimeout).
+- **Cờ Tỷ Phú thành module #1:** `platform/games/monopoly/module.ts` — adapter mỏng,
+  luật vẫn nguyên ở `game/gameEngine.ts` (KHÔNG sửa file đó).
+- **20 socket handler gộp thành 1 sự kiện `game_action`.** `index.ts` còn 10 `socket.on`.
+- **`game_state_update` chuyển sang gửi RIÊNG từng socket qua `viewFor()`** — nền cho game
+  có thông tin bí mật (Skull). Chỉ còn đúng 1 chỗ emit sự kiện này trong cả file.
+- **FE:** tách `hooks/useRoom.ts` (game-agnostic); `useSocket.ts` giữ nguyên API xuất nên
+  `App.tsx`/`Board.tsx` không phải sửa. Sảnh có `GamePicker`.
+- Backend: `tsc` sạch, ≥191 test xanh. FE: `tsc -b` + `vite build` exit 0.
