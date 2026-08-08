@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import { NoThanksView } from './nothanks/NoThanksView';
 import { SkullView } from './skull/SkullView';
+import { CoupView } from './coup/CoupView';
 
 /** Props chung mà MỌI màn hình game nhận. */
 export interface GameViewProps {
@@ -15,5 +16,7 @@ export interface GameViewProps {
 export const GAME_VIEWS: Record<string, ComponentType<GameViewProps>> = {
   nothanks: NoThanksView,
   skull: SkullView,
+  coup: CoupView,
 };
+
 

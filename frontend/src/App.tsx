@@ -12,6 +12,7 @@ import { AlertCircle, X, LogOut, Volume2, VolumeX } from 'lucide-react';
 import { isSoundMuted, setSoundMuted } from './utils/sound';
 import { HelpButton } from './components/HelpButton';
 import { MiniGameScreen } from './components/MiniGameScreen';
+import { DANH_SACH_GAME } from './components/lobby/GamePicker';
 import { getBoardTheme } from './data/boardThemes';
 import { useViewport } from './hooks/useViewport';
 import { BottomSheet } from './components/mobile/BottomSheet';
@@ -100,7 +101,7 @@ export default function App() {
     return (
       <MiniGameScreen
         gameId={gameId}
-        title={gameId === 'nothanks' ? 'Không, Cảm Ơn!' : gameId === 'skull' ? 'Sọ & Hoa Hồng' : gameId}
+        title={DANH_SACH_GAME.find((g) => g.id === gameId)?.displayName ?? gameId}
         roomCode={roomCode}
         view={gameView}
         playerId={playerId}

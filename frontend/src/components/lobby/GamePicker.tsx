@@ -1,7 +1,7 @@
 import { Users } from 'lucide-react';
 
 export interface GameInfo {
-  id: 'monopoly' | 'nothanks' | 'skull';
+  id: 'monopoly' | 'nothanks' | 'skull' | 'coup';
   displayName: string;
   description: string;
   minPlayers: number;
@@ -31,6 +31,12 @@ export const DANH_SACH_GAME: GameInfo[] = [
     displayName: 'Sọ & Hoa Hồng',
     description: 'Đặt thẻ úp, đấu giá, rồi lật. Trúng Sọ là mất thẻ.',
     minPlayers: 2, maxPlayers: 6, emoji: '💀',
+  },
+  {
+    id: 'coup',
+    displayName: 'Đảo Chính',
+    description: 'Bịa vai, thách nhau, hạ bệ đối thủ. Nói dối bị bắt là mất bài.',
+    minPlayers: 2, maxPlayers: 6, emoji: '🎭',
   },
 ];
 
