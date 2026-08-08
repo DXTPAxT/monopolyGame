@@ -20,6 +20,12 @@ export const DANH_SACH_GAME: GameInfo[] = [
     description: 'Mua đất, xây nhà, làm phá sản đối thủ.',
     minPlayers: 2, maxPlayers: 6, emoji: '🏠',
   },
+  {
+    id: 'nothanks',
+    displayName: 'Không, Cảm Ơn!',
+    description: 'Né lá bài điểm cao. Luật 3 dòng, nghĩ mệt hơn tưởng.',
+    minPlayers: 2, maxPlayers: 6, emoji: '🙅',
+  },
 ];
 
 interface Props {

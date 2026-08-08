@@ -11,6 +11,7 @@ import { ChatPanel } from './components/ChatPanel';
 import { AlertCircle, X, LogOut, Volume2, VolumeX } from 'lucide-react';
 import { isSoundMuted, setSoundMuted } from './utils/sound';
 import { HelpButton } from './components/HelpButton';
+import { MiniGameScreen } from './components/MiniGameScreen';
 import { getBoardTheme } from './data/boardThemes';
 import { useViewport } from './hooks/useViewport';
 import { BottomSheet } from './components/mobile/BottomSheet';
@@ -25,6 +26,9 @@ export default function App() {
     hostId,
     gameStarted,
     gameState,
+    gameId,
+    gameView,
+    sendAction,
     chats,
     errorMsg,
     createRoom,
@@ -90,6 +94,26 @@ export default function App() {
       });
     });
   }, [gameState, isAnimDone]);
+
+  // Game không phải Cờ Tỷ Phú → dùng khung riêng.
+  if (gameStarted && gameId && gameId !== 'monopoly' && gameView) {
+    return (
+      <MiniGameScreen
+        gameId={gameId}
+        title={gameId === 'nothanks' ? 'Không, Cảm Ơn!' : gameId}
+        roomCode={roomCode}
+        view={gameView}
+        playerId={playerId}
+        isHost={playerId === hostId}
+        sendAction={sendAction}
+        restartGame={restartGame}
+        chats={chats}
+        sendChat={sendChat}
+        errorMsg={errorMsg}
+        clearError={clearError}
+      />
+    );
+  }
 
   if (gameState && gameState.phase === 'turn_order') {
     return (
