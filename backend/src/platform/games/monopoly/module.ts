@@ -170,20 +170,25 @@ export const monopolyModule: GameModule<GameState> = {
     const p = state.players.find((pp) => pp.id === playerId);
     const ten = p ? p.name : 'Người chơi';
 
+    // Tự đẩy log ở đây (rồi trả null) thay vì trả chuỗi cho gameManager đẩy hộ:
+    // `declareBankruptcy` bên dưới cũng đẩy log của nó, nên dòng "[KẾT NỐI]" phải
+    // vào TRƯỚC thì thứ tự hiển thị mới khớp hành vi trước refactor.
     if (state.phase === 'turn_order') {
       // Chưa vào trận thật — loại khỏi pha xếp lượt, KHÔNG tuyên bố phá sản.
+      pushLog(state, `[KẾT NỐI] ${ten} đã thoát khi đang chọn thứ tự lượt.`);
       removeFromTurnOrder(state, playerId);
-      return `[KẾT NỐI] ${ten} đã thoát khi đang chọn thứ tự lượt.`;
+      return null;
     }
 
     if (p && !p.isBankrupt) {
+      pushLog(state, `[KẾT NỐI] ${ten} đã thoát khỏi phòng.`);
       const idx = state.players.findIndex((pp) => pp.id === playerId);
       if (idx !== -1) {
         // Chuyển lượt tạm về người vừa thoát để thực hiện phá sản tự động.
         state.activePlayerIndex = idx;
         declareBankruptcy(state);
       }
-      return `[KẾT NỐI] ${ten} đã thoát khỏi phòng.`;
+      return null;
     }
     return null;
   },

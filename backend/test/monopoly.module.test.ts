@@ -183,3 +183,25 @@ describe('monopolyModule — vòng đời', () => {
     expect(monopolyModule.timerSeconds(s)).toBe(30);
   });
 });
+
+describe('monopolyModule — thứ tự log khi rời phòng (chống hồi quy)', () => {
+  it('dòng [KẾT NỐI] phải đứng TRƯỚC các dòng [PHÁ SẢN]', () => {
+    const s = playingState();
+    const truoc = s.logs.length;
+
+    monopolyModule.onPlayerLeave(s, 'p1');
+
+    const moi = s.logs.slice(truoc);
+    const iKetNoi = moi.findIndex((l) => l.includes('[KẾT NỐI]'));
+    const iPhaSan = moi.findIndex((l) => l.includes('PHÁ SẢN'));
+
+    expect(iKetNoi).toBe(0);
+    // Nếu có dòng phá sản thì nó phải đứng sau.
+    if (iPhaSan !== -1) expect(iPhaSan).toBeGreaterThan(iKetNoi);
+  });
+
+  it('trả null vì đã tự đẩy log (gameManager không được đẩy lần nữa)', () => {
+    const s = playingState();
+    expect(monopolyModule.onPlayerLeave(s, 'p1')).toBe(null);
+  });
+});
