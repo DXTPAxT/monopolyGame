@@ -17,6 +17,23 @@ function laNguoiDangLuot(state: SkullState, playerId: string): boolean {
   return !!p && p.id === playerId;
 }
 
+/**
+ * Kiểm tra xem mọi người còn sống đã đặt xong thẻ đầu tiên chưa; nếu rồi thì
+ * chuyển sang pha `placing` và đặt lượt về người mở vòng (nhảy sang người sống
+ * kế tiếp nếu người mở vòng đã bị loại). Dùng chung cho cả placeFirst() và
+ * onPlayerLeave() — tách ra để không chép lại logic.
+ */
+export function kiemTraXongDatTheDau(state: SkullState): void {
+  if (state.phase !== 'placing_first') return;
+  if (!alivePlayers(state).every((x) => x.placedFirst)) return;
+
+  state.phase = 'placing';
+  state.activePlayerIndex = state.players[state.roundStarterIndex]?.eliminated
+    ? nextAliveIndex(state, state.roundStarterIndex)
+    : state.roundStarterIndex;
+  state.logs.push('Tất cả đã đặt thẻ — bắt đầu lượt đặt thêm / đấu giá.');
+}
+
 /** Chuyển vào pha lật thẻ cho người thắng thầu. */
 export function vaoPhaLat(state: SkullState): void {
   state.phase = 'revealing';
@@ -72,11 +89,7 @@ export function placeFirst(state: SkullState, playerId: string, card: SkullCard)
   state.logs.push(event);
 
   // Mọi người còn sống đã đặt xong → sang pha theo lượt.
-  if (alivePlayers(state).every((x) => x.placedFirst)) {
-    state.phase = 'placing';
-    state.activePlayerIndex = state.roundStarterIndex;
-    state.logs.push('Tất cả đã đặt thẻ — bắt đầu lượt đặt thêm / đấu giá.');
-  }
+  kiemTraXongDatTheDau(state);
   return { ok: true, event };
 }
 
