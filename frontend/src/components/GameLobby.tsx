@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Users, Key, Play, MessageSquare, Send, Copy, Check, Settings } from 'lucide-react';
 import type { Player, ChatMessage, RoomSettings } from '../types/game';
 import { TOKEN_SKINS, BOARD_SKINS, DICE_SKINS } from '../data/skins';
+import { GamePicker, duSoNguoiChoGame } from './lobby/GamePicker';
 
 interface GameLobbyProps {
   roomCode: string;
@@ -268,8 +269,18 @@ export function GameLobby({
               </div>
             </div>
 
-            {/* Cấu hình phòng (chủ phòng) */}
-            {isHost && (
+            {/* Chọn game — mọi người đều thấy, chỉ chủ phòng bấm được */}
+            <div className="mb-5">
+              <GamePicker
+                gameId={roomSettings?.gameId ?? 'monopoly'}
+                playerCount={players.length}
+                isHost={isHost}
+                onChange={(id) => updateRoomSettings({ gameId: id })}
+              />
+            </div>
+
+            {/* Cấu hình phòng (chủ phòng) — riêng của Cờ Tỷ Phú */}
+            {(roomSettings?.gameId ?? 'monopoly') === 'monopoly' && isHost && (
               <div className="mb-5">
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
                   <Settings size={13} aria-hidden="true" /> Cấu hình (chủ phòng)
@@ -418,7 +429,7 @@ export function GameLobby({
           <div>
             {isHost ? (
               <button
-                disabled={players.length < 2}
+                disabled={!duSoNguoiChoGame(roomSettings?.gameId ?? 'monopoly', players.length)}
                 onClick={startGame}
                 className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold py-4 px-6 rounded-2xl transition-all shadow-xl hover:shadow-cyan-600/10 active:scale-[0.98] min-h-[48px]"
               >
