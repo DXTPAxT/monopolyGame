@@ -174,3 +174,26 @@ Plan: `docs/superpowers/plans/2026-08-08-game-skull.md`
 - FE: `games/skull/SkullView.tsx` cắm vào `GAME_VIEWS` sẵn có; sảnh có 3 game.
 - Backend: `tsc` sạch, toàn bộ 329 test xanh. FE: `tsc -b` + `vite build` exit 0.
 
+
+## SỬA SAU REVIEW (2026-08-08, Skull — chống treo ván)
+- **3 lỗi treo ván ở `skullModule.onPlayerLeave`**, đều xảy ra khi có người đóng tab giữa ván
+  và đều lọt qua toàn bộ test viết tay:
+  1. Người cuối chưa đặt thẻ đầu mà rời → kẹt ở pha `placing_first` (không còn ai gọi
+     `placeFirst` để kích hoạt chuyển pha). → tách `kiemTraXongDatTheDau()` dùng chung.
+  2. **Người thắng thầu rời giữa pha lật** → `highestBidderId` trỏ vào người đã biến mất,
+     `reveal` chặn mọi người còn lại, không có `next_round` vì chưa tới `round_end`.
+     → huỷ vòng về `round_end`, `highestBidderId = null`, không cộng `wins` cho ai.
+  3. Người đang lượt rời giữa đấu giá → code nhảy lượt sang `alivePlayers[0]` (người ĐẦU
+     danh sách), có thể là người đã `hasPassed` hoặc đang giữ giá cao nhất → mọi hành động bị
+     từ chối. → dùng `nextBidderIndex`, và nếu chỉ còn ≤1 người chưa pass thì cho thắng thầu.
+- **`test/skull.deadlockSweep.test.ts`** — quét ~150 tổ hợp (3–5 người × 9 thời điểm × mọi
+  người rời, + ca 2 người rời liên tiếp), khẳng định mọi kết cục đều còn lối thoát. Đã đối
+  chứng: chạy trên commit `d00c050` (trước khi sửa) bắt được 2/3 lỗi.
+  > Bài học: với game nhiều pha, **test viết tay không đủ** — mỗi lỗi chỉ hiện ở đúng một tổ
+  > hợp (số người × pha × ai rời). Game mới nên có phép quét tương tự.
+- Backend **334 test xanh**, `tsc` sạch. FE 56 test xanh, `vite build` exit 0.
+
+## ĐƯỜNG TREO ĐÃ KIỂM, KHÔNG PHẢI SỬA
+`checkGameOver` chỉ kết thúc khi còn đúng 1 người sống; nếu về 0 thì trả `null`. Đã kiểm:
+`gameManager.leaveRoom` gọi `shouldAbort` ngay sau `onPlayerLeave`, mà `shouldAbort` huỷ ván
+(đặt `gameState = null`) khi còn dưới 2 người sống — nên không tới được trạng thái 0 người.
