@@ -1,0 +1,481 @@
+# PROMPT CHO GEMINI — copy từng khối, dán từng phiên
+
+> **Cách dùng:** mỗi mục dưới đây là **một phiên làm việc riêng**. Copy nguyên khối trong ô
+> code, dán vào Gemini, đợi nó làm xong và báo cáo, kiểm tra kết quả, rồi mới sang phiên kế.
+>
+> **KHÔNG gộp hai phiên vào một prompt.** Mỗi phiên là một đơn vị có thể kiểm tra độc lập —
+> gộp lại là mất khả năng phát hiện lỗi sớm.
+>
+> **Trước mỗi phiên:** mở terminal, chạy `cd backend && npm test`, ghi lại số test xanh.
+> **Sau mỗi phiên:** chạy lại, con số **không được giảm**. Nếu giảm → bảo Gemini sửa, đừng
+> cho nó đi tiếp.
+
+---
+
+## Bản đồ phiên
+
+| Phiên | Nội dung | Plan nguồn | Chơi được sau phiên này? |
+|---|---|---|---|
+| 1 | Hợp đồng `GameModule` + `RoomSettings.gameId` | `plans/2026-08-08-platform-refactor.md` Task 1 | Cờ Tỷ Phú như cũ |
+| 2 | Adapter Monopoly | ⇡ Task 2 | Cờ Tỷ Phú như cũ |
+| 3 | Registry + `gameManager` | ⇡ Task 3, 4 | Cờ Tỷ Phú như cũ |
+| 4 | `index.ts` — router `game_action` | ⇡ Task 5 | ⚠️ FE tạm hỏng (dự kiến) |
+| 5 | Frontend — `useRoom` + sảnh chọn game | ⇡ Task 6, 7, 8 | ✅ Cờ Tỷ Phú chạy lại |
+| 6 | No Thanks! — engine | `plans/2026-08-08-game-nothanks.md` Task 1, 2 | Chưa |
+| 7 | No Thanks! — giao diện | ⇡ Task 3, 4, 5 | ✅ **Chơi được** |
+| 8 | Skull — mô hình + hàm thuần | `plans/2026-08-08-game-skull.md` Task 1 | Chưa |
+| 9 | Skull — đặt thẻ + đấu giá | ⇡ Task 2 | Chưa |
+| 10 | Skull — lật thẻ + kết vòng | ⇡ Task 3 | Chưa |
+| 11 | Skull — module + `viewFor` | ⇡ Task 4 | Chưa |
+| 12 | Skull — giao diện + chốt sổ | ⇡ Task 5, 6 | ✅ **Chơi được** |
+
+> Nếu phiên 1–7 đã được làm bằng agent khác, bắt đầu thẳng từ **phiên 8**.
+
+---
+
+## KHỐI DÙNG CHUNG — dán vào ĐẦU mọi phiên
+
+Mọi prompt bên dưới đã bao gồm sẵn khối này. Ghi ra đây để bạn biết vì sao prompt nào cũng dài.
+
+---
+
+## Phiên 1 — Hợp đồng `GameModule`
+
+```
+Bạn đang làm trong dự án game Cờ Tỷ Phú (Node + TypeScript + Socket.IO backend, React + Vite frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+NHIỆM VỤ: thực hiện **Task 1** trong file `docs/superpowers/plans/2026-08-08-platform-refactor.md`.
+
+CÁCH LÀM:
+1. Đọc TOÀN BỘ file `docs/superpowers/plans/2026-08-08-platform-refactor.md`, đặc biệt mục "Global Constraints" và "Task 1".
+2. Làm ĐÚNG từng bước theo thứ tự đã ghi. Plan đã viết sẵn code cụ thể — dùng đúng code đó, đừng tự nghĩ cách khác, đừng "cải tiến".
+3. Đây là TDD: viết test trước → chạy cho nó ĐỎ → viết code → chạy cho nó XANH. Không được bỏ bước chạy-cho-đỏ.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- KHÔNG sửa: backend/src/game/gameEngine.ts, backend/src/game/engine/*, backend/src/game/board.ts, backend/src/game/cards/*, backend/src/data/board.json. Chỉ được ĐỌC.
+- Với backend/src/game/types.ts: chỉ được THÊM trường mới, KHÔNG được đổi tên hay xoá trường cũ.
+- KHÔNG sửa gì trong thư mục frontend/ ở phiên này.
+- Comment code viết bằng TIẾNG VIỆT.
+- Không thêm thư viện npm, không sửa package.json.
+
+TRƯỚC KHI BẮT ĐẦU: chạy `cd backend; npm test` và ghi lại số test xanh (mốc phải là 191). Nếu không phải 191, DỪNG và báo cho tôi.
+
+KHI XONG, BÁO CÁO:
+- Số test xanh trước và sau.
+- Kết quả `cd backend; npx tsc --noEmit` (plan có ghi rõ chỗ nào được phép còn lỗi tạm, đọc kỹ).
+- Bạn đã làm KHÁC plan ở chỗ nào và vì sao. Nói thật.
+- Chỗ nào trong plan sai / thiếu / mơ hồ.
+```
+
+---
+
+## Phiên 2 — Adapter Monopoly
+
+```
+Bạn đang làm trong dự án game Cờ Tỷ Phú (Node + TypeScript + Socket.IO backend, React + Vite frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: Phiên trước đã tạo xong `backend/src/platform/types.ts` (hợp đồng GameModule) và thêm `gameId` vào RoomSettings.
+
+NHIỆM VỤ: thực hiện **Task 2** trong file `docs/superpowers/plans/2026-08-08-platform-refactor.md` — bọc Cờ Tỷ Phú thành module đầu tiên.
+
+CÁCH LÀM:
+1. Đọc TOÀN BỘ file plan, đặc biệt "Global Constraints" và "Task 2".
+2. Đọc thêm `backend/src/index.ts` để đối chiếu — Task 2 là chuyển logic guard từ các socket handler trong file đó sang một hàm handleAction duy nhất.
+3. Làm ĐÚNG từng bước. Plan đã viết sẵn toàn bộ code test và code cài đặt — dùng đúng code đó.
+4. TDD: viết test → chạy cho ĐỎ → viết code → chạy cho XANH.
+
+ĐÂY LÀ PHIÊN DỄ SAI NHẤT. Điểm chết người: mỗi hành động có một câu thông báo lỗi tiếng Việt riêng, và chúng KHÔNG nhất quán trong code gốc (ví dụ build_house dùng "Chỉ người đang thực hiện lượt mới được xây nhà!" chứ không phải "Không phải lượt chơi của bạn!"). Bạn phải giữ NGUYÊN TỪNG CHỮ. Bảng ánh xạ đầy đủ nằm ở mục A6.1 trong `docs/superpowers/specs/2026-08-08-multi-game-platform-design.md`.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- KHÔNG sửa: backend/src/game/gameEngine.ts, backend/src/game/engine/*, backend/src/game/board.ts, backend/src/game/cards/*. Chỉ được ĐỌC. Adapter phải GỌI các hàm đó, không được chép logic ra.
+- KHÔNG sửa backend/src/index.ts ở phiên này.
+- KHÔNG sửa gì trong frontend/.
+- Comment code bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd backend; npm test` — ghi số test xanh.
+
+KHI XONG, BÁO CÁO:
+- Số test xanh trước và sau.
+- Xác nhận đã phủ đủ 20 loại hành động trong bảng A6.1 (liệt kê ra).
+- Bạn làm KHÁC plan ở đâu, vì sao.
+- Chỗ nào trong plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 3 — Registry + `gameManager`
+
+```
+Bạn đang làm trong dự án game Cờ Tỷ Phú (Node + TypeScript + Socket.IO backend, React + Vite frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: đã có `backend/src/platform/types.ts` (hợp đồng GameModule) và `backend/src/platform/games/monopoly/module.ts` (adapter Cờ Tỷ Phú).
+
+NHIỆM VỤ: thực hiện **Task 3 và Task 4** trong `docs/superpowers/plans/2026-08-08-platform-refactor.md`.
+- Task 3: tạo registry tra cứu game.
+- Task 4: cho `gameManager.ts` đi qua registry thay vì gọi thẳng Cờ Tỷ Phú.
+
+CÁCH LÀM:
+1. Đọc TOÀN BỘ file plan, đặc biệt "Global Constraints", "Task 3", "Task 4".
+2. Làm Task 3 xong hẳn (kể cả commit) rồi mới sang Task 4.
+3. TDD cho cả hai: viết test → chạy cho ĐỎ → viết code → chạy cho XANH.
+
+ĐIỂM DỄ SAI Ở TASK 4: hàm `leaveRoom` trong `gameManager.ts` hiện gọi thẳng `declareBankruptcy()` của Cờ Tỷ Phú (khoảng dòng 188) và đọc `gameState.phase` (khoảng dòng 196). Cả hai đều là logic riêng của Cờ Tỷ Phú và phải chuyển sang gọi qua module (`onPlayerLeave`, `shouldAbort`). Nếu bỏ sót, sau này thêm game khác vào là server sập khi có người thoát giữa ván.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- KHÔNG sửa: backend/src/game/gameEngine.ts, backend/src/game/engine/*, backend/src/game/board.ts, backend/src/game/cards/*.
+- KHÔNG sửa backend/src/index.ts ở phiên này.
+- KHÔNG sửa gì trong frontend/.
+- Comment code bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd backend; npm test` — ghi số test xanh.
+
+KHI XONG, BÁO CÁO:
+- Số test xanh trước và sau.
+- Kết quả `cd backend; npx tsc --noEmit`.
+- Xác nhận `gameManager.ts` KHÔNG còn import gì từ `./gameEngine` (chạy: `cd backend; Select-String "gameEngine" src/game/gameManager.ts` — phải không ra kết quả nào).
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 4 — `index.ts`: router `game_action`
+
+```
+Bạn đang làm trong dự án game Cờ Tỷ Phú (Node + TypeScript + Socket.IO backend, React + Vite frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: tầng platform đã xong (types, registry, module Monopoly, gameManager đã đi qua registry). Còn lại `index.ts` vẫn dùng cách cũ.
+
+NHIỆM VỤ: thực hiện **Task 5** trong `docs/superpowers/plans/2026-08-08-platform-refactor.md`.
+
+ĐÂY LÀ PHIÊN NGUY HIỂM NHẤT CỦA CẢ DỰ ÁN. File `backend/src/index.ts` dài 725 dòng và KHÔNG có test nào bảo vệ. Làm chậm, làm đúng thứ tự, đừng nhảy cóc.
+
+CÁCH LÀM:
+1. Đọc TOÀN BỘ file plan, đặc biệt "Global Constraints" và "Task 5" (9 bước).
+2. Đọc thêm mục A5.1 trong `docs/superpowers/specs/2026-08-08-multi-game-platform-design.md` — bảng liệt kê chính xác 4 chỗ đang phát state thô cần diệt.
+3. Làm ĐÚNG từng bước theo thứ tự 1→9. KHÔNG được làm bước 4 (xoá 20 handler) trước bước 3 (thêm router mới).
+
+BA LỆNH XÁC MINH BẮT BUỘC sau khi xong (chạy trong thư mục backend):
+  Select-String -Pattern "socket.on\(" src/index.ts | Measure-Object          → phải ra 10
+  Select-String -Pattern "emit\('game_state_update'" src/index.ts | Measure-Object → phải ra 1
+  Select-String -Pattern "from './game/gameEngine'" src/index.ts | Measure-Object  → phải ra 0
+Nếu con số nào lệch, bạn chưa xong. Sửa cho đúng.
+
+DỰ KIẾN: sau phiên này frontend SẼ HỎNG vì nó vẫn gửi các sự kiện cũ đã bị xoá. Đó là bình thường, plan có ghi rõ. ĐỪNG cố sửa frontend ở phiên này.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- KHÔNG sửa: backend/src/game/gameEngine.ts, backend/src/game/engine/*, backend/src/game/board.ts, backend/src/game/cards/*.
+- KHÔNG sửa gì trong frontend/.
+- Comment code bằng TIẾNG VIỆT.
+- 191 test cũ phải vẫn xanh.
+
+TRƯỚC KHI BẮT ĐẦU: `cd backend; npm test` — ghi số test xanh.
+
+KHI XONG, BÁO CÁO:
+- Số test xanh trước và sau.
+- Kết quả cả 3 lệnh xác minh ở trên (dán con số ra).
+- Kết quả `cd backend; npx tsc --noEmit` và `npm run build`.
+- Server có khởi động được không (`node dist/index.js`, đợi thấy dòng "Server is running on port 5000" rồi tắt).
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 5 — Frontend: `useRoom` + sảnh chọn game
+
+```
+Bạn đang làm trong dự án game Cờ Tỷ Phú (Node + TypeScript + Socket.IO backend, React 19 + Vite + TailwindCSS 3 frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: backend đã refactor xong — 20 sự kiện socket riêng của Cờ Tỷ Phú đã bị gộp thành một sự kiện chung `game_action`. Frontend hiện đang HỎNG vì vẫn gửi sự kiện cũ. Phiên này sửa frontend cho khớp.
+
+NHIỆM VỤ: thực hiện **Task 6, Task 7, Task 8** trong `docs/superpowers/plans/2026-08-08-platform-refactor.md`.
+
+CÁCH LÀM:
+1. Đọc TOÀN BỘ file plan, đặc biệt "Global Constraints", "Task 6", "Task 7", "Task 8".
+2. Làm xong hẳn Task 6 (kể cả kiểm thử tay ở Bước 5) rồi mới sang Task 7.
+
+Ý TƯỞNG CỐT LÕI CỦA TASK 6, hiểu sai là hỏng: `useSocket.ts` phải GIỮ NGUYÊN 100% danh sách tên hàm mà nó đang `return` (rollDice, buyProperty, buildHouse, endTurn, ...). Chỉ đổi phần RUỘT của từng hàm: thay vì `emit('roll_dice', ...)` thì gọi `sendAction('roll_dice')`. Nhờ giữ nguyên tên, hai file `App.tsx` (301 dòng) và `Board.tsx` (901 dòng) KHÔNG phải sửa. Nếu bạn thấy mình đang phải sửa Board.tsx thì bạn đã làm sai — quay lại.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- KHÔNG sửa: frontend/src/components/Board.tsx, Cell.tsx, PlayerList.tsx, hay bất kỳ component Cờ Tỷ Phú nào.
+- App.tsx: chỉ được sửa ở Task 7 và chỉ ở mức thêm import + thêm nhánh rẽ.
+- KHÔNG sửa gì trong backend/.
+- Comment code bằng TIẾNG VIỆT.
+- Không thêm thư viện npm.
+
+KIỂM THỬ TAY LÀ BẮT BUỘC (Task 6 Bước 5). Bạn phải tự chạy `cd backend; npm run dev` và `cd frontend; npm run dev`, mở trình duyệt, và đi hết danh sách 13 mục trong plan. Nếu bạn không tự mở được trình duyệt, hãy nói rõ và liệt kê 13 mục đó ra để tôi tự kiểm.
+
+KHI XONG, BÁO CÁO:
+- Kết quả `cd frontend; npx tsc -b` và `npm run build`.
+- Kết quả `cd backend; npm test` (số test xanh).
+- Kết quả từng mục trong danh sách kiểm thử tay 13 mục — mục nào bạn tự kiểm được, mục nào không.
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 6 — No Thanks!: engine
+
+```
+Bạn đang làm trong dự án game Cờ Tỷ Phú (Node + TypeScript + Socket.IO backend, React + Vite frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: dự án đã có tầng nền tảng đa game (`backend/src/platform/`) với Cờ Tỷ Phú là module đầu tiên. Giờ thêm game thứ hai: "No Thanks!" (tiếng Việt: "Không, Cảm Ơn!").
+
+LUẬT GAME tóm tắt: bộ bài số 3..35, xáo rồi bỏ ngẫu nhiên 9 lá còn 24 lá. Mỗi người 11 chip (hoặc 9 chip nếu có 6 người). Lật 1 lá ra giữa bàn; người đến lượt chọn LẤY lá đó (kèm toàn bộ chip đang nằm trên lá, rồi lật lá mới và VẪN GIỮ LƯỢT) hoặc BỎ QUA (đặt 1 chip lên lá, chuyển lượt). Hết chip thì bắt buộc phải lấy. Hết bài thì tính điểm: mỗi dãy số liên tiếp chỉ tính lá nhỏ nhất, cộng lại, rồi trừ số chip còn. Điểm thấp nhất thắng.
+
+NHIỆM VỤ: thực hiện **Task 1 và Task 2** trong `docs/superpowers/plans/2026-08-08-game-nothanks.md`.
+
+CÁCH LÀM:
+1. Đọc TOÀN BỘ file plan, đặc biệt "Global Constraints", "Task 1", "Task 2".
+2. Trước khi viết code, đọc `backend/src/platform/types.ts` để nắm hợp đồng GameModule, và đọc `backend/src/platform/games/monopoly/module.ts` để thấy một module mẫu trông như thế nào.
+3. Làm Task 1 xong hẳn (kể cả commit) rồi mới sang Task 2.
+4. TDD: viết test → chạy cho ĐỎ → viết code → chạy cho XANH.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- Chỉ được TẠO FILE MỚI trong `backend/src/platform/games/nothanks/` và `backend/test/`. File duy nhất được SỬA là `backend/src/platform/registry.ts`, và chỉ ở mức thêm 1 import + 1 dòng.
+- KHÔNG đụng vào Cờ Tỷ Phú: không sửa backend/src/game/*, không sửa platform/games/monopoly/*.
+- KHÔNG sửa gì trong frontend/ ở phiên này.
+- Trong `rules.ts` KHÔNG được gọi `Math.random()` trực tiếp — mọi ngẫu nhiên phải đi qua tham số `rng: () => number` để test được tất định.
+- Comment code bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd backend; npm test` — ghi số test xanh.
+
+KHI XONG, BÁO CÁO:
+- Số test xanh trước và sau.
+- Kết quả `cd backend; npx tsc --noEmit`.
+- Xác nhận `viewFor` KHÔNG lộ bộ bài chưa lật (trường `deck` phải biến mất, thay bằng `deckCount`).
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 7 — No Thanks!: giao diện
+
+```
+Bạn đang làm trong dự án game Cờ Tỷ Phú (Node + TypeScript + Socket.IO backend, React 19 + Vite + TailwindCSS 3 frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: engine game "Không, Cảm Ơn!" đã xong ở backend và đã đăng ký vào registry. Giờ làm giao diện cho nó.
+
+NHIỆM VỤ: thực hiện **Task 3, Task 4, Task 5** trong `docs/superpowers/plans/2026-08-08-game-nothanks.md`.
+
+LƯU Ý VỀ THỨ TỰ: Task 3 tạo khung `MiniGameScreen` nhưng chưa commit được (vì nó import `NoThanksView` chưa tồn tại). Task 4 tạo `NoThanksView`. Hai task này commit CHUNG một lần ở cuối Task 4 — plan có ghi rõ. Đừng commit giữa chừng khi cây chưa biên dịch được.
+
+CÁCH LÀM:
+1. Đọc TOÀN BỘ file plan, đặc biệt "Global Constraints", "Task 3", "Task 4", "Task 5".
+2. Ở Task 3 Bước 2, plan có cảnh báo: phải mở `frontend/src/components/GameLogs.tsx` xem chữ ký prop THẬT của nó rồi mới dùng. Đừng đoán. Nếu tên prop khác, sửa chỗ gọi cho khớp — KHÔNG sửa GameLogs.tsx.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- KHÔNG sửa: frontend/src/components/Board.tsx, Cell.tsx, GameLogs.tsx, ChatPanel.tsx, hay bất kỳ component Cờ Tỷ Phú nào.
+- `App.tsx` chỉ được thêm 1 import + 1 khối `if` rẽ nhánh. Không đụng phần còn lại.
+- KHÔNG sửa gì trong backend/.
+- Không dùng react-three-fiber / 3D cho game này.
+- Không thêm thư viện npm.
+- Comment code bằng TIẾNG VIỆT.
+
+KIỂM THỬ TAY LÀ BẮT BUỘC (Task 4 Bước 5) — cần mở 3 tab trình duyệt. Nếu bạn không tự mở được trình duyệt, nói rõ và liệt kê đầy đủ 12 mục cần kiểm để tôi tự làm.
+
+KHI XONG, BÁO CÁO:
+- Kết quả `cd frontend; npx tsc -b` và `npm run build`.
+- Kết quả `cd backend; npm test`.
+- Xác nhận Cờ Tỷ Phú VẪN chơi được bình thường sau thay đổi này.
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 8 — Skull: mô hình + hàm thuần
+
+```
+Bạn đang làm trong dự án game Cờ Tỷ Phú (Node + TypeScript + Socket.IO backend, React + Vite frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: dự án đã là nền tảng đa game, hiện có 2 game chạy được (Cờ Tỷ Phú, "Không, Cảm Ơn!"). Giờ thêm game thứ ba: "Skull" (tiếng Việt: "Sọ & Hoa Hồng"). Đây là game ĐẦU TIÊN có thông tin bí mật — thẻ đặt úp không được để người khác nhìn thấy.
+
+LUẬT GAME tóm tắt: mỗi người có 4 thẻ (3 Hoa Hồng + 1 Sọ). Đầu mỗi vòng, tất cả ĐỒNG THỜI đặt úp 1 thẻ. Sau đó theo lượt: đặt thêm thẻ úp, hoặc mở đấu giá bằng cách khai "tôi lật được N thẻ mà không dính Sọ". Đấu giá: nâng giá hoặc bỏ qua. Ai thắng thầu phải lật thẻ — BẮT BUỘC lật hết chồng của chính mình trước, rồi mới được chọn chồng người khác. Lật trúng Sọ là hỏng, mất 1 thẻ vĩnh viễn. Lật đủ N thẻ Hoa thì thắng vòng đó. Thắng 2 vòng là thắng cả ván.
+
+NHIỆM VỤ: thực hiện **Task 1** trong `docs/superpowers/plans/2026-08-08-game-skull.md`.
+
+CÁCH LÀM:
+1. Đọc TOÀN BỘ file plan, đặc biệt "Global Constraints" và "Task 1".
+2. Trước khi viết code, đọc `backend/src/platform/types.ts` (hợp đồng GameModule) và `backend/src/platform/games/nothanks/rules.ts` (một file hàm thuần mẫu — Skull làm theo cùng kiểu).
+3. TDD: viết test → chạy cho ĐỎ → viết code → chạy cho XANH.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- Chỉ được TẠO FILE MỚI trong `backend/src/platform/games/skull/` và `backend/test/`.
+- KHÔNG sửa: backend/src/game/* (cả thư mục), platform/games/monopoly/*, platform/games/nothanks/*.
+- KHÔNG sửa gì trong frontend/ ở phiên này.
+- Trong `rules.ts` KHÔNG được gọi `Math.random()` trực tiếp — mọi ngẫu nhiên qua tham số `rng: () => number`.
+- Comment code bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd backend; npm test` — ghi số test xanh.
+
+KHI XONG, BÁO CÁO:
+- Số test xanh trước và sau.
+- Kết quả `cd backend; npx tsc --noEmit`.
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 9 — Skull: đặt thẻ + đấu giá
+
+```
+Bạn đang làm trong dự án game Cờ Tỷ Phú (Node + TypeScript + Socket.IO backend, React + Vite frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: đang làm game "Sọ & Hoa Hồng" (Skull). Phiên trước đã tạo xong `backend/src/platform/games/skull/types.ts` và `rules.ts`. Giờ làm máy trạng thái cho hai pha đầu: đặt thẻ và đấu giá.
+
+NHIỆM VỤ: thực hiện **Task 2** trong `docs/superpowers/plans/2026-08-08-game-skull.md`.
+
+BỐN CHỖ DỄ SAI, đọc kỹ trước khi gõ code:
+1. Pha `placing_first`: mọi người đặt thẻ ĐỒNG THỜI, KHÔNG theo lượt. Đừng kiểm tra "có phải lượt của bạn không" ở pha này.
+2. Khi mở đấu giá (`bid`), phải xoá cờ `hasPassed` của TẤT CẢ mọi người — nếu không, rác từ vòng trước sẽ làm vòng đấu giá mới kết thúc sai.
+3. Người đang giữ giá cao nhất KHÔNG được phép bỏ qua (`pass`). Nếu cho phép, vòng đấu giá có thể không bao giờ kết thúc.
+4. Khai giá bằng đúng tổng số thẻ trên bàn thì thắng thầu NGAY LẬP TỨC, không cần hỏi ai nữa.
+
+CÁCH LÀM:
+1. Đọc TOÀN BỘ file plan, đặc biệt "Global Constraints" và "Task 2".
+2. Làm ĐÚNG từng bước. Plan đã viết sẵn toàn bộ code test và code cài đặt.
+3. TDD: viết test → chạy cho ĐỎ → viết code → chạy cho XANH.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- Chỉ được TẠO FILE MỚI trong `backend/src/platform/games/skull/` và `backend/test/`.
+- KHÔNG sửa: backend/src/game/*, platform/games/monopoly/*, platform/games/nothanks/*.
+- KHÔNG sửa gì trong frontend/.
+- Comment code bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd backend; npm test` — ghi số test xanh.
+
+KHI XONG, BÁO CÁO:
+- Số test xanh trước và sau.
+- Kết quả `cd backend; npx tsc --noEmit`.
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 10 — Skull: lật thẻ + kết vòng
+
+```
+Bạn đang làm trong dự án game Cờ Tỷ Phú (Node + TypeScript + Socket.IO backend, React + Vite frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: đang làm game "Sọ & Hoa Hồng" (Skull). Đã xong `types.ts`, `rules.ts`, và phần đặt thẻ + đấu giá trong `engine.ts`. Giờ làm nốt pha lật thẻ và kết thúc vòng/ván.
+
+NHIỆM VỤ: thực hiện **Task 3** trong `docs/superpowers/plans/2026-08-08-game-skull.md`.
+
+BA CHỖ DỄ SAI, đọc kỹ trước khi gõ code:
+1. Người thắng thầu BẮT BUỘC lật hết chồng của CHÍNH MÌNH trước rồi mới được chọn chồng người khác. Nhưng nếu chồng của họ vốn đã rỗng thì cờ `mustRevealOwnStack` phải là false ngay từ đầu — nếu không họ bị kẹt, không lật được gì.
+2. Trong hàm `nextRound`, phải gọi `khoiTaoVong` TRƯỚC rồi mới `checkGameOver`. Vì cờ `eliminated` (người hết sạch thẻ bị loại) chỉ được đặt bên trong `khoiTaoVong`. Làm ngược thứ tự là không bao giờ phát hiện được ai vừa bị loại.
+3. Lật trúng Sọ thì người thắng thầu mất 1 thẻ NGẪU NHIÊN trong bộ 4 của mình (bộ 4 = thẻ trên tay + thẻ đã đặt + thẻ đã lật, gộp lại). Đây là bản đơn giản hoá có chủ ý so với luật gốc — đừng "sửa lại cho đúng luật thật".
+
+CÁCH LÀM:
+1. Đọc TOÀN BỘ file plan, đặc biệt "Global Constraints" và "Task 3".
+2. Làm ĐÚNG từng bước. Plan đã viết sẵn toàn bộ code.
+3. TDD: viết test → chạy cho ĐỎ → viết code → chạy cho XANH.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- Chỉ được sửa `backend/src/platform/games/skull/engine.ts` (thêm hàm vào cuối) và tạo file test mới.
+- KHÔNG sửa: backend/src/game/*, platform/games/monopoly/*, platform/games/nothanks/*.
+- KHÔNG sửa gì trong frontend/.
+- Comment code bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd backend; npm test` — ghi số test xanh.
+
+KHI XONG, BÁO CÁO:
+- Số test xanh trước và sau.
+- Kết quả `cd backend; npx tsc --noEmit`.
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 11 — Skull: module + `viewFor` giấu thẻ
+
+```
+Bạn đang làm trong dự án game Cờ Tỷ Phú (Node + TypeScript + Socket.IO backend, React + Vite frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: đang làm game "Sọ & Hoa Hồng" (Skull). Toàn bộ luật đã xong trong `engine.ts` và `rules.ts`. Giờ bọc lại thành module và — QUAN TRỌNG NHẤT — viết hàm lọc thông tin bí mật.
+
+NHIỆM VỤ: thực hiện **Task 4** trong `docs/superpowers/plans/2026-08-08-game-skull.md`.
+
+ĐÂY LÀ PHẦN QUAN TRỌNG NHẤT CỦA CẢ GAME. Server gửi state cho từng người chơi qua hàm `viewFor(state, viewerId)`. Nếu hàm này để lọt thông tin, người chơi mở DevTools là thấy hết thẻ úp của đối thủ, và cả game trở nên vô nghĩa.
+
+Quy tắc lọc:
+- `hand` (thẻ trên tay) và `stack` (thẻ đã đặt úp): CHỈ chủ nhân được thấy loại thẻ. Người khác chỉ được biết SỐ LƯỢNG (`handCount`, `stackCount`), còn mảng phải là rỗng `[]`.
+- `revealed` (thẻ đã lật): ai cũng thấy, không lọc.
+
+Plan có một bộ test riêng để kiểm chuyện này, trong đó có một test khẳng định chuỗi JSON của view KHÔNG chứa chữ "skull" ở phần dữ liệu người khác. Test đó phải xanh.
+
+CÁCH LÀM:
+1. Đọc TOÀN BỘ file plan, đặc biệt "Global Constraints" và "Task 4".
+2. Đọc `backend/src/platform/games/nothanks/module.ts` để thấy một module mẫu.
+3. TDD: viết test → chạy cho ĐỎ → viết code → chạy cho XANH.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- Chỉ được TẠO `backend/src/platform/games/skull/module.ts` + file test mới. File duy nhất được SỬA là `backend/src/platform/registry.ts`, chỉ ở mức thêm 1 import + 1 dòng.
+- KHÔNG sửa: backend/src/game/*, platform/games/monopoly/*, platform/games/nothanks/*.
+- KHÔNG sửa gì trong frontend/.
+- Comment code bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd backend; npm test` — ghi số test xanh.
+
+KHI XONG, BÁO CÁO:
+- Số test xanh trước và sau.
+- Kết quả `cd backend; npx tsc --noEmit`.
+- Dán ra kết quả cụ thể của các test trong `backend/test/skull.viewFor.test.ts` — đây là test chống rò rỉ, tôi muốn thấy nó xanh.
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 12 — Skull: giao diện + chốt sổ
+
+```
+Bạn đang làm trong dự án game Cờ Tỷ Phú (Node + TypeScript + Socket.IO backend, React 19 + Vite + TailwindCSS 3 frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: game "Sọ & Hoa Hồng" (Skull) đã xong hoàn toàn ở backend và đã đăng ký vào registry. Giờ làm giao diện — phiên cuối của cả dự án.
+
+NHIỆM VỤ: thực hiện **Task 5 và Task 6** trong `docs/superpowers/plans/2026-08-08-game-skull.md`.
+
+GIAO DIỆN ĐỔI THEO 6 PHA, đây là chỗ dễ làm thiếu:
+- `placing_first`: hiện 2 nút 🌹 / 💀 để chọn thẻ đặt úp, kèm đếm "3/5 người đã đặt".
+- `placing`: nút đặt thêm thẻ + ô nhập số và nút khai giá.
+- `bidding`: hiện giá hiện tại + ai đang giữ, nút nâng giá và bỏ qua.
+- `revealing`: hiện "đã lật x/n"; thảm nào bấm lật được thì phải nhấp nháy nổi bật.
+- `round_end`: hiện kết quả vòng + nút "Vòng tiếp theo".
+- `finished`: hiện người thắng + nút "Chơi lại" cho chủ phòng.
+
+CÁCH LÀM:
+1. Đọc TOÀN BỘ file plan, đặc biệt "Global Constraints", "Task 5", "Task 6".
+2. Đọc `frontend/src/games/nothanks/NoThanksView.tsx` để thấy một màn hình game mẫu và cách nó nhận props.
+3. Làm ĐÚNG từng bước. Plan đã viết sẵn toàn bộ code.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- Chỉ được TẠO file mới trong `frontend/src/games/skull/`. Ba file được SỬA, mỗi file chỉ vài dòng: `frontend/src/games/registry.tsx` (+1 dòng), `frontend/src/components/lobby/GamePicker.tsx` (+1 phần tử mảng), `frontend/src/App.tsx` (+1 nhánh trong biểu thức `title`).
+- KHÔNG sửa: Board.tsx, Cell.tsx, MiniGameScreen.tsx, NoThanksView.tsx, hay bất kỳ component nào khác.
+- KHÔNG sửa gì trong backend/.
+- Không dùng react-three-fiber / 3D.
+- Không thêm thư viện npm.
+- Comment code bằng TIẾNG VIỆT.
+
+KIỂM THỬ TAY LÀ BẮT BUỘC (Task 5 Bước 5) — cần 3 tab trình duyệt, 15 mục. Mục quan trọng nhất: mở DevTools → tab Network → WS, xem payload `game_state_update`, xác nhận `hand` và `stack` của người khác là mảng rỗng. Nếu bạn không tự mở được trình duyệt, nói rõ và liệt kê đủ 15 mục để tôi tự kiểm.
+
+KHI XONG, BÁO CÁO:
+- Kết quả `cd frontend; npx tsc -b` và `npm run build`.
+- Kết quả `cd backend; npm test` (số test xanh cuối cùng).
+- Xác nhận CẢ BA game vẫn chơi được: Cờ Tỷ Phú, Không Cảm Ơn!, Sọ & Hoa Hồng.
+- Kết quả từng mục kiểm thử tay.
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Khi Gemini làm sai — câu nói để kéo nó về
+
+Dán nguyên câu, đừng giải thích dài:
+
+| Triệu chứng | Câu nói |
+|---|---|
+| Nó tự "cải tiến" code khác plan | `Plan đã ghi sẵn code cụ thể cho bước này. Hãy hoàn tác thay đổi của bạn và dùng ĐÚNG code trong plan. Không cải tiến, không tối ưu, không đổi tên biến.` |
+| Nó bỏ qua bước chạy-cho-đỏ | `Bạn đã bỏ bước chạy test cho nó ĐỎ trước khi viết code. Hãy quay lại: xoá phần cài đặt vừa viết, chạy test, dán kết quả ĐỎ ra cho tôi xem, rồi mới viết lại.` |
+| Nó sửa file bị cấm | `Bạn vừa sửa file nằm trong danh sách cấm ở mục Global Constraints. Hãy chạy git checkout trên file đó để hoàn tác, rồi làm lại theo cách không đụng vào nó.` |
+| Test cũ chuyển đỏ | `Số test xanh đã tụt so với mốc đầu phiên. Đừng làm gì thêm. Hãy tìm test nào đỏ, dán tên và thông báo lỗi ra, rồi sửa cho xanh trước khi tiếp tục.` |
+| Nó báo xong mà chưa chạy verify | `Hãy chạy lại đầy đủ các lệnh trong mục "KHI XONG, BÁO CÁO" và dán nguyên kết quả ra. Tôi cần thấy output thật, không cần bạn tóm tắt.` |
+| Nó sửa Board.tsx | `Board.tsx nằm trong danh sách cấm. Nếu bạn thấy mình PHẢI sửa nó thì nghĩa là bạn đã làm sai ở bước trước — hãy đọc lại Task 6 của plan platform-refactor, đặc biệt đoạn nói useSocket.ts phải giữ nguyên tên hàm xuất.` |
