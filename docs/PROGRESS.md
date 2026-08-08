@@ -151,3 +151,14 @@ Plan: `docs/superpowers/plans/2026-08-08-platform-refactor.md`
 - **FE:** tách `hooks/useRoom.ts` (game-agnostic); `useSocket.ts` giữ nguyên API xuất nên
   `App.tsx`/`Board.tsx` không phải sửa. Sảnh có `GamePicker`.
 - Backend: `tsc` sạch, ≥191 test xanh. FE: `tsc -b` + `vite build` exit 0.
+
+## ĐÃ XONG THÊM (2026-08-08, game #2 "Không, Cảm Ơn!")
+Plan: `docs/superpowers/plans/2026-08-08-game-nothanks.md`
+
+- `platform/games/nothanks/{types,rules,engine,module}.ts` — bộ 3..35 bỏ 9 lá còn 24;
+  11 chip (2–5 người) / 9 chip (6 người); `take` giữ lượt, `pass` trừ chip; điểm = tổng lá
+  đầu dãy − chip; hoà thì cùng thắng.
+- `viewFor` giấu `deck`, chỉ lộ `deckCount` — chống xem trộm bài qua DevTools.
+- FE: `MiniGameScreen` (khung chung cho mọi game ngoài Cờ Tỷ Phú) + `games/registry.tsx` +
+  `NoThanksView`. `App.tsx` chỉ thêm đúng 1 nhánh rẽ.
+- Backend: `tsc` sạch, toàn bộ test xanh. FE: `tsc -b` + `vite build` exit 0.
