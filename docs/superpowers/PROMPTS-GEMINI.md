@@ -28,8 +28,15 @@
 | 10 | Skull — lật thẻ + kết vòng | ⇡ Task 3 | Chưa |
 | 11 | Skull — module + `viewFor` | ⇡ Task 4 | Chưa |
 | 12 | Skull — giao diện + chốt sổ | ⇡ Task 5, 6 | ✅ **Chơi được** |
+| **13** | **Coup — mô hình + cửa sổ phản ứng + hàm thuần** | `plans/2026-08-08-game-coup.md` Task 1 | Chưa |
+| **14** | **Coup — engine phần A: hành động, thách, chặn** ⚠️ | ⇡ Task 2 | Chưa |
+| **15** | **Coup — engine phần B: chọn lá, đổi bài** | ⇡ Task 3 | Chưa |
+| **16** | **Coup — module + `viewFor` + registry** | ⇡ Task 4 | Chưa |
+| **17** | **Coup — quét chống treo ván + giao diện** | ⇡ Task 5 | ✅ **Chơi được** |
 
-> Nếu phiên 1–7 đã được làm bằng agent khác, bắt đầu thẳng từ **phiên 8**.
+> Phiên 1–12 đã xong (334 test xanh). Làm game thứ tư thì bắt đầu thẳng từ **phiên 13**.
+> ⚠️ **Phiên 14 là phiên dễ sai nhất của đợt Coup** — nó dựng toàn bộ luồng thách/chặn.
+> Sai ở đó thì 15, 16, 17 đều xây trên nền lệch. Kiểm kỹ trước khi cho đi tiếp.
 
 ---
 
@@ -469,6 +476,225 @@ KHI XONG, BÁO CÁO:
 
 ---
 
+## Phiên 13 — Coup: mô hình + cửa sổ phản ứng + hàm thuần
+
+```
+Bạn đang làm trong dự án nền tảng game bàn cờ online (Node + TypeScript + Socket.IO backend, React 19 + Vite + TailwindCSS 3 frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: nền tảng đã có 3 game chạy được (Cờ Tỷ Phú, Không Cảm Ơn!, Sọ & Hoa Hồng). Giờ thêm game thứ tư: Coup (Đảo Chính). Đây là phiên ĐẦU TIÊN của 5 phiên, chỉ làm phần dữ liệu và hàm thuần, chưa có gì chơi được.
+
+NHIỆM VỤ: thực hiện **Task 1** trong `docs/superpowers/plans/2026-08-08-game-coup.md`.
+
+CÁCH LÀM:
+1. Đọc TOÀN BỘ file plan, đặc biệt mục "Global Constraints", "Bài học đã trả giá", và "Task 1".
+2. Đọc thêm `docs/superpowers/specs/2026-08-08-game-coup-design.md` mục 4 (luật) và mục 6 (cửa sổ phản ứng).
+3. Làm ĐÚNG từng bước theo thứ tự. Plan đã viết sẵn TOÀN BỘ code test và code cài đặt — dùng đúng code đó, đừng tự nghĩ cách khác, đừng "cải tiến", đừng đổi tên biến.
+4. Đây là TDD: viết test trước → chạy cho nó ĐỎ → viết code → chạy cho nó XANH. Không được bỏ bước chạy-cho-đỏ.
+
+ĐIỂM DỄ SAI CỦA PHIÊN NÀY:
+- File `reactions.ts` TUYỆT ĐỐI KHÔNG được import bất kỳ kiểu nào của Coup. Nó là cơ chế dùng chung, cố ý viết độc lập. Nếu bạn thấy mình cần import `CoupState` vào đó thì bạn đang làm sai.
+- Hàm `daDayDu()` phải trả `true` khi danh sách `eligibleIds` RỖNG. Đây không phải chi tiết vụn — đó là đường thoát chống treo ván khi mọi người rời phòng. Có test riêng cho nó.
+- Trong `rules.ts`, KHÔNG được gọi `Math.random()` trong thân hàm. Chỉ được dùng làm giá trị mặc định của tham số (`rng: () => number = Math.random`).
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- Chỉ được TẠO file mới trong `backend/src/platform/games/coup/` và `backend/test/`.
+- KHÔNG sửa bất kỳ file nào đang có ở phiên này — kể cả registry. Việc đăng ký để phiên 16.
+- KHÔNG sửa gì trong `frontend/`.
+- Comment code bằng TIẾNG VIỆT.
+- Không thêm thư viện npm, không sửa package.json.
+
+TRƯỚC KHI BẮT ĐẦU: chạy `cd backend; npm test` và ghi lại số test xanh. Mốc phải là **334**. Nếu không phải 334, DỪNG và báo cho tôi, đừng đoán.
+
+KHI XONG, BÁO CÁO:
+- Số test xanh trước và sau (phải TĂNG, không được giảm).
+- Kết quả `cd backend; npx tsc --noEmit`.
+- Xác nhận `reactions.ts` không import gì từ Coup — chạy: `cd backend; Select-String "types" src/platform/games/coup/reactions.ts` và dán kết quả (phải KHÔNG ra dòng import nào).
+- Bạn đã làm KHÁC plan ở chỗ nào và vì sao. Nói thật.
+- Chỗ nào trong plan sai / thiếu / mơ hồ.
+```
+
+---
+
+## Phiên 14 — Coup: engine phần A (hành động, thách, chặn) ⚠️ PHIÊN DỄ SAI NHẤT
+
+```
+Bạn đang làm trong dự án nền tảng game bàn cờ online (Node + TypeScript + Socket.IO backend, React 19 + Vite frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: phiên trước đã tạo xong `backend/src/platform/games/coup/{types,reactions,rules}.ts` và test cho chúng. Giờ dựng máy trạng thái.
+
+NHIỆM VỤ: thực hiện **Task 2** trong `docs/superpowers/plans/2026-08-08-game-coup.md`.
+
+ĐÂY LÀ PHIÊN DỄ SAI NHẤT CỦA CẢ ĐỢT. Nó dựng toàn bộ luồng thách/chặn của game. Sai ở đây thì 3 phiên sau đều xây trên nền lệch. Làm chậm, đọc kỹ.
+
+CÁCH LÀM:
+1. Đọc TOÀN BỘ file plan. Mục "§2.0 Đọc trước: luồng một lượt" có sơ đồ luồng — ĐỌC KỸ MỤC ĐÓ TRƯỚC KHI VIẾT DÒNG CODE NÀO.
+2. Làm ĐÚNG từng bước. Plan đã viết sẵn toàn bộ code — dùng đúng code đó.
+3. TDD: viết test → chạy cho ĐỎ → viết code → chạy cho XANH.
+
+BỐN QUY TẮC PHẢI NHỚ, đây là 4 chỗ dễ làm sai nhất:
+1. Xu Ám sát (3 xu) và Đảo chính (7 xu) trừ NGAY khi tuyên bố và KHÔNG BAO GIỜ hoàn lại — kể cả khi bị chặn, bị thách thắng, hay hành động thất bại. Có test riêng cho điều này.
+2. Sau khi có người thách hành động NHƯNG THÁCH HỤT (người bị thách có vai thật), hành động đó VẪN CÒN CỬA SỔ CHẶN nếu nó chặn được (Ám sát, Cướp). Rất dễ quên bước này. Test tên là "Ám sát bị thách hụt thì VẪN còn cửa sổ chặn của Nữ Bá Tước".
+3. Hàng đợi `pendingLoss` phải được giải quyết TRƯỚC khi mở cửa sổ chặn. Đó là lý do tồn tại cờ `choMoCuaSoChan`. Lý do: lá bị lật quyết định người đó có THẬT SỰ giữ vai định chặn hay không. Nếu bạn thấy cờ này thừa và định bỏ đi — đừng, nó không thừa.
+4. Ai phải mất ảnh hưởng mà chỉ còn ĐÚNG 1 lá úp thì lật luôn, không đẩy vào hàng đợi. Không có gì để chọn, và nó bỏ được một đường treo ván.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- Chỉ được TẠO `backend/src/platform/games/coup/engine.ts` và `backend/test/coup.challenge.test.ts`.
+- KHÔNG sửa `types.ts`, `reactions.ts`, `rules.ts` đã viết ở phiên trước. Nếu bạn thấy cần sửa chúng, DỪNG và báo cho tôi trước.
+- KHÔNG sửa `backend/src/index.ts`. Nếu bạn thấy mình CẦN sửa nó thì nghĩa là bạn đã làm sai — dừng và báo.
+- KHÔNG sửa gì trong `frontend/`.
+- Comment code bằng TIẾNG VIỆT.
+- Không thêm thư viện npm.
+
+TRƯỚC KHI BẮT ĐẦU: `cd backend; npm test` — ghi số test xanh.
+
+KHI XONG, BÁO CÁO:
+- Số test xanh trước và sau.
+- Kết quả `cd backend; npx tsc --noEmit`.
+- Dán ra kết quả CHI TIẾT của `cd backend; npx vitest run test/coup.challenge.test.ts` — tôi cần thấy tên từng test và trạng thái của nó, không cần bạn tóm tắt.
+- Xác nhận riêng 4 test này XANH, ghi rõ từng cái: "Ám sát bịa: xu VẪN mất, không hoàn lại" / "Ám sát bị thách hụt thì VẪN còn cửa sổ chặn của Nữ Bá Tước" / "cú chặn BỊA bị vạch trần → hành động gốc vẫn thành công" / "cú chặn THẬT bị thách hụt → hành động gốc thất bại".
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 15 — Coup: engine phần B (chọn lá để lật, đổi bài)
+
+```
+Bạn đang làm trong dự án nền tảng game bàn cờ online (Node + TypeScript + Socket.IO backend, React 19 + Vite frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: `backend/src/platform/games/coup/engine.ts` đã có phần A (chọn hành động, cửa sổ thách/chặn/thách-chặn). Giờ thêm hai pha còn lại.
+
+NHIỆM VỤ: thực hiện **Task 3** trong `docs/superpowers/plans/2026-08-08-game-coup.md`.
+
+CÁCH LÀM:
+1. Đọc TOÀN BỘ file plan, đặc biệt "Global Constraints" và "Task 3".
+2. Đọc lại `engine.ts` hiện có để nắm các hàm sẵn có (`tienToiPhaTiepTheo`, `latLa`, `laUp`, `timNguoi`, `xaoBai`) — Task 3 dùng lại chúng, KHÔNG viết lại.
+3. TDD: viết test → chạy cho ĐỎ → viết code → chạy cho XANH.
+
+QUAN TRỌNG: bạn chỉ được THÊM hàm vào CUỐI file `engine.ts`. TUYỆT ĐỐI KHÔNG sửa phần đã có từ phiên trước. Nếu một test đỏ khiến bạn muốn sửa phần cũ, DỪNG và báo cho tôi — nhiều khả năng phiên 14 có lỗi cần xử lý riêng.
+
+ĐIỂM DỄ SAI:
+- `chonBaiDoi` phải bắt giữ ĐÚNG SỐ LÁ CÒN ÚP, không phải luôn luôn 2. Người đã mất 1 ảnh hưởng thì chỉ giữ 1 lá.
+- `chonBaiDoi` phải xử lý được trường hợp kho có HAI LÁ TRÙNG VAI (ví dụ 2 lá Công Tước) — dùng mảng trừ dần (`indexOf` + `splice`), đừng dùng `includes` để kiểm, vì `includes` không đếm được số lượng.
+- Lá ĐÃ LẬT không bao giờ bị đổi vai khi đổi bài.
+- Có một test tên "CA KINH ĐIỂN — thách Sát Thủ rồi thua thì mất 2 lá trong một lượt". Test này kiểm cả chuỗi: thách hụt → chọn lá → cửa sổ chặn mở ra SAU đó → cho qua → mất nốt lá cuối. Nếu nó đỏ, đọc lại quy tắc 3 của phiên 14.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- Chỉ THÊM vào cuối `backend/src/platform/games/coup/engine.ts` và TẠO `backend/test/coup.resolve.test.ts`.
+- KHÔNG sửa `types.ts`, `reactions.ts`, `rules.ts`.
+- KHÔNG sửa `backend/src/index.ts`. KHÔNG sửa gì trong `frontend/`.
+- Comment code bằng TIẾNG VIỆT. Không thêm thư viện npm.
+
+TRƯỚC KHI BẮT ĐẦU: `cd backend; npm test` — ghi số test xanh.
+
+KHI XONG, BÁO CÁO:
+- Số test xanh trước và sau.
+- Kết quả `cd backend; npx tsc --noEmit`.
+- Xác nhận bạn KHÔNG sửa dòng nào của phần cũ trong `engine.ts` — chạy `git diff --stat` và dán kết quả.
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 16 — Coup: module + `viewFor` + đăng ký registry
+
+```
+Bạn đang làm trong dự án nền tảng game bàn cờ online (Node + TypeScript + Socket.IO backend, React 19 + Vite frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: engine Coup đã xong hoàn toàn. Giờ bọc nó thành một `GameModule` để nền tảng dùng được, và đăng ký vào registry.
+
+NHIỆM VỤ: thực hiện **Task 4** trong `docs/superpowers/plans/2026-08-08-game-coup.md`.
+
+CÁCH LÀM:
+1. Đọc TOÀN BỘ file plan, đặc biệt "Task 4".
+2. Mở `backend/src/platform/types.ts` đọc chữ ký chính xác của `GameModule` — nó có ĐỦ 10 hook bắt buộc, thiếu một cái là `tsc` đỏ ngay: init, handleAction, viewFor, isFinished, onPlayerLeave, shouldAbort, relinkPlayer, rejoinableName, timerSeconds, onTimeout.
+3. Đọc `backend/src/platform/games/skull/module.ts` để thấy một module mẫu có thông tin bí mật.
+4. TDD: viết test → chạy cho ĐỎ → viết code → chạy cho XANH.
+
+ĐIỂM QUAN TRỌNG NHẤT: `viewFor()` phải giấu ĐỦ BỐN nguồn rò rỉ. Ba nguồn đầu ai cũng nghĩ ra, nguồn thứ ba là chỗ dễ quên nhất vì nó KHÔNG nằm trong mảng `players` nên vòng `map` không chạm tới:
+1. `deck` — bộ bài chưa chia. Xoá hẳn, thay bằng `deckCount`.
+2. Lá còn úp của người khác — trả `role: null`. Lá ĐÃ LẬT thì ai cũng thấy.
+3. `exchangeDraw` — 2 lá Đại Sứ vừa rút. CHỈ chủ nhân thấy.
+4. Lá mới rút sau khi thắng thách — nó rơi vào `influences` nên nguồn 2 đã che.
+
+Có test tên "chuỗi JSON view của người khác KHÔNG chứa BẤT KỲ tên vai nào trong 5 vai". Nếu test này đỏ thì cả game Coup vô nghĩa — người chơi mở DevTools là thấy hết bài. Đừng đi tiếp khi nó còn đỏ.
+
+ĐIỂM DỄ SAI THỨ HAI — `onPlayerLeave`: nó phải xử lý đủ 5 tình huống. Plan viết sẵn, làm đúng theo:
+- Xoá người rời khỏi `pendingLoss`.
+- Trả 2 lá về bộ nếu họ đang giữ pha đổi bài.
+- Nếu họ là `actorId` hoặc `blockerId` của hành động đang treo → HUỶ hành động và sang lượt kế.
+- Nếu họ đang trong cửa sổ phản ứng → xoá khỏi `eligibleIds`, và nếu hết người chờ thì ĐÓNG cửa sổ.
+- Nếu họ đang tới lượt → đẩy lượt đi.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- Chỉ TẠO `backend/src/platform/games/coup/module.ts` và `backend/test/coup.module.test.ts`.
+- Được sửa ĐÚNG 2 file, mỗi file 1–2 dòng: `backend/src/platform/types.ts` (thêm 'coup' vào union GameId) và `backend/src/platform/registry.ts` (1 import + 1 dòng).
+- KHÔNG sửa engine/rules/reactions/types của Coup.
+- KHÔNG sửa `backend/src/index.ts` và `backend/src/game/gameManager.ts`. Nếu bạn thấy CẦN sửa, DỪNG và báo — nghĩa là làm sai chỗ nào đó.
+- KHÔNG sửa gì trong `frontend/` ở phiên này.
+- Comment code bằng TIẾNG VIỆT. Không thêm thư viện npm.
+
+TRƯỚC KHI BẮT ĐẦU: `cd backend; npm test` — ghi số test xanh.
+
+KHI XONG, BÁO CÁO:
+- Số test xanh trước và sau.
+- Kết quả `cd backend; npx tsc --noEmit`.
+- Xác nhận `test/platform.registry.test.ts` vẫn xanh (nó tự quét đủ 10 hook cho mọi module, kể cả module mới).
+- Dán kết quả riêng của nhóm test "viewFor — CHỐNG RÒ RỈ THÔNG TIN", từng test một.
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 17 — Coup: quét chống treo ván + giao diện + chốt sổ
+
+```
+Bạn đang làm trong dự án nền tảng game bàn cờ online (Node + TypeScript + Socket.IO backend, React 19 + Vite + TailwindCSS 3 frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: game Coup (Đảo Chính) đã xong hoàn toàn ở backend và đã đăng ký vào registry. Giờ làm phép quét chống treo ván và giao diện — phiên cuối.
+
+NHIỆM VỤ: thực hiện **Task 5** trong `docs/superpowers/plans/2026-08-08-game-coup.md`. Làm phần 5A (phép quét) XONG HẲN rồi mới sang 5B (giao diện).
+
+VÌ SAO PHẦN 5A QUAN TRỌNG: game Skull trước đây có 3 lỗi treo ván khi người chơi đóng tab giữa chừng, và cả 3 lọt qua TOÀN BỘ test viết tay, vì mỗi lỗi chỉ hiện ở đúng một tổ hợp (số người × pha đang chơi × ai là người rời). Phép quét vét cạn là thứ đã bắt được chúng. Coup có nhiều pha hơn Skull nên càng cần.
+
+QUY TẮC SẮT CỦA PHẦN 5A: nếu có ca đỏ, bạn sửa `onPlayerLeave` trong `module.ts` cho tới khi xanh. TUYỆT ĐỐI KHÔNG được sửa phép quét cho nhẹ đi, không được xoá kịch bản, không được thêm điều kiện bỏ qua. Nếu bạn thấy một ca đỏ mà bạn cho là "không thực tế", DỪNG lại và báo cho tôi kèm lý do — đừng tự quyết.
+
+GIAO DIỆN ĐỔI THEO 6 PHA, đây là chỗ dễ làm thiếu:
+- `awaiting_action` (lượt mình): 7 nút hành động; nút nào không đủ xu thì khoá và hiện số xu còn thiếu; từ 10 xu trở lên chỉ còn Đảo chính bấm được. Hành động có mục tiêu (Đảo chính / Ám sát / Cướp) thì bấm xong phải hiện nút chọn người ở từng thẻ người chơi.
+- `awaiting_challenge` và `awaiting_block_challenge`: hiện câu tuyên bố + nút [Thách!] / [Cho qua] + đồng hồ + ai đã cho qua rồi.
+- `awaiting_block`: hiện một nút "Chặn bằng ..." cho MỖI vai chặn được (Cướp có 2 vai chặn được, phải ra 2 nút) + nút [Cho qua].
+- `awaiting_lose_influence`: nếu mình đứng đầu hàng đợi thì hiện 2 nút chọn lá; không thì hiện đang chờ ai.
+- `awaiting_exchange`: nếu là mình thì hiện kho lá để chọn giữ, kèm đếm "đã chọn x/n"; nút xác nhận khoá cho tới khi chọn đủ.
+- `finished`: người thắng + nút "Chơi lại" cho chủ phòng.
+
+CÁCH LÀM:
+1. Đọc TOÀN BỘ file plan, đặc biệt "Global Constraints" và "Task 5".
+2. Đọc `frontend/src/games/skull/SkullView.tsx` để thấy một màn hình game nhiều pha và cách nó nhận props.
+3. Làm ĐÚNG từng bước. Plan đã viết sẵn toàn bộ code.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- Chỉ được TẠO file mới trong `frontend/src/games/coup/` và `backend/test/coup.deadlockSweep.test.ts`.
+- Bốn file được SỬA, mỗi file vài dòng: `frontend/src/games/registry.tsx` (+1 import +1 dòng), `frontend/src/types/game.ts` (+1 giá trị union), `frontend/src/components/lobby/GamePicker.tsx` (+1 giá trị union, +1 phần tử mảng), `frontend/src/App.tsx` (+1 import, SỬA đúng 1 dòng `title`).
+- Ở `App.tsx` chỉ được đổi ĐÚNG dòng `title=...` theo hướng dẫn trong plan Bước 5.7. Không đụng dòng nào khác.
+- KHÔNG sửa: Board.tsx, Cell.tsx, MiniGameScreen.tsx, SkullView.tsx, NoThanksView.tsx, useSocket.ts, useRoom.ts.
+- KHÔNG sửa gì khác trong backend/ ngoài file test mới.
+- Không dùng react-three-fiber / 3D. Không thêm thư viện npm.
+- Comment code bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd backend; npm test` — ghi số test xanh.
+
+KHI XONG, BÁO CÁO:
+- Số test xanh trước và sau. Phép quét sẽ thêm rất nhiều test — nói rõ con số cuối.
+- Nếu phép quét bắt được lỗi treo ván: liệt kê TỪNG ca đỏ (số người, kịch bản, ai rời) và bạn đã sửa gì trong `onPlayerLeave` để chữa. Đây là phần báo cáo giá trị nhất, đừng bỏ qua.
+- Kết quả `cd backend; npx tsc --noEmit`.
+- Kết quả `cd frontend; npx tsc -b` và `npm run build`.
+- Xác nhận CẢ BỐN game vẫn chơi được: Cờ Tỷ Phú, Không Cảm Ơn!, Sọ & Hoa Hồng, Đảo Chính.
+- Xác nhận đã cập nhật `docs/PROGRESS.md` theo Bước 5.9.
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
 ## Khi Gemini làm sai — câu nói để kéo nó về
 
 Dán nguyên câu, đừng giải thích dài:
@@ -481,3 +707,6 @@ Dán nguyên câu, đừng giải thích dài:
 | Test cũ chuyển đỏ | `Số test xanh đã tụt so với mốc đầu phiên. Đừng làm gì thêm. Hãy tìm test nào đỏ, dán tên và thông báo lỗi ra, rồi sửa cho xanh trước khi tiếp tục.` |
 | Nó báo xong mà chưa chạy verify | `Hãy chạy lại đầy đủ các lệnh trong mục "KHI XONG, BÁO CÁO" và dán nguyên kết quả ra. Tôi cần thấy output thật, không cần bạn tóm tắt.` |
 | Nó sửa Board.tsx | `Board.tsx nằm trong danh sách cấm. Nếu bạn thấy mình PHẢI sửa nó thì nghĩa là bạn đã làm sai ở bước trước — hãy đọc lại Task 6 của plan platform-refactor, đặc biệt đoạn nói useSocket.ts phải giữ nguyên tên hàm xuất.` |
+| **(Coup)** Nó sửa phép quét cho test xanh | `Phép quét chống treo ván là cổng chất lượng, không phải code để chiều test. Hãy git checkout backend/test/coup.deadlockSweep.test.ts để khôi phục nguyên bản, rồi sửa onPlayerLeave trong module.ts cho tới khi mọi ca xanh.` |
+| **(Coup)** Nó bỏ cờ `choMoCuaSoChan` vì tưởng thừa | `Cờ choMoCuaSoChan không thừa. Nó tồn tại để hàng đợi pendingLoss được giải quyết TRƯỚC khi mở cửa sổ chặn — nếu không, người thua thách sẽ chặn được bằng chính lá họ sắp phải lật. Hãy khôi phục nó và chạy lại test "CA KINH ĐIỂN".` |
+| **(Coup)** `viewFor` lộ bài | `Test chống rò rỉ đang đỏ nghĩa là người chơi mở DevTools là thấy hết bài đối thủ — game mất sạch ý nghĩa. Đừng làm gì khác cho tới khi nó xanh. Kiểm đủ 4 nguồn: deck, lá úp người khác, exchangeDraw, và lá mới rút sau khi thắng thách.` |
