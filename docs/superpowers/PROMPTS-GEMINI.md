@@ -41,9 +41,15 @@
 | **23** | **Cờ Gánh — engine + module + test bất biến** | ⇡ Task 3, 4, 5 | Chưa |
 | **24** | **Cờ Gánh — giao diện bàn cờ** ⚠️ | ⇡ Task 6, 7, 8 | ✅ **Chơi được** |
 | **25** | **Cờ Gánh — hướng dẫn chơi + hồi quy** | ⇡ Task 9, 10 | ✅ |
+| **26** | **Gia cố điểm đăng ký — bắt `tsc` canh đủ 4 bảng** | `plans/2026-08-09-game-hanabi.md` Task 1 | 5 game như cũ |
+| **27** | **Pháo Hoa — hàm thuần: bộ bài, điểm, áp manh mối** | ⇡ Task 2, 3 | Chưa |
+| **28** | **Pháo Hoa — máy trạng thái** ⚠️ | ⇡ Task 4 | Chưa |
+| **29** | **Pháo Hoa — module + `viewFor` ngược chiều + bất biến** ⚠️ | ⇡ Task 5, 6 | Chưa |
+| **30** | **Pháo Hoa — giao diện + đăng ký frontend** | ⇡ Task 7, 8 | ✅ **Chơi được** |
+| **31** | **Pháo Hoa — hướng dẫn chơi + kiểm thử trình duyệt** | ⇡ Task 9, 10 | ✅ |
 
-> Phiên 1–21 đã xong (backend 705 test xanh, frontend 81). Làm game thứ năm thì bắt đầu
-> thẳng từ **phiên 22**.
+> Phiên 1–25 đã xong (backend 771 test xanh, frontend 88). Làm game thứ sáu thì bắt đầu
+> thẳng từ **phiên 26**.
 >
 > ⚠️ **Phiên 14 là phiên dễ sai nhất của đợt Coup** — nó dựng toàn bộ luồng thách/chặn.
 > Sai ở đó thì 15, 16, 17 đều xây trên nền lệch. Kiểm kỹ trước khi cho đi tiếp.
@@ -52,6 +58,18 @@
 > xong và đã được test vét kỹ ở phiên 22–23; phiên 24 nguy hiểm vì nó là **tầng duy nhất
 > không có test tự động nào che** (frontend chạy `environment: 'node'`, không render được
 > component). Đừng cho đi tiếp phiên 25 khi chưa tự tay chơi thử một ván.
+>
+> ⚠️ **Đợt Pháo Hoa có HAI phiên dễ sai, và cả hai đều vì cùng một lý do: game này chạy
+> ngược chiều mọi game trước.**
+> - **Phiên 28** dựng máy trạng thái. Chỗ chết người là **log không bao giờ được nêu tên lá
+>   vừa RÚT** — viết `${nhanLa(la)}` vào dòng log lúc rút là phản xạ tự nhiên của bất kỳ ai,
+>   và nó **phá sạch game** vì chính chủ không được biết bài mình.
+> - **Phiên 29** viết `viewFor`. Skull và Đảo Chính giấu bài NGƯỜI KHÁC; Pháo Hoa giấu bài
+>   **của CHÍNH người xem**. Viết theo quán tính là sai đúng 180 độ, và `tsc` không bắt được.
+>
+> 📌 **Phiên 26 làm trước mọi thứ và không được bỏ.** Nó dựng lưới an toàn để phiên 30 không
+> lặp lại lỗi của game thứ 5: thêm xong 1678 dòng, test xanh, build sạch, mà game không hiện
+> ở sảnh nên không ai chọn được.
 
 ---
 
@@ -1057,6 +1075,302 @@ KHI XONG, BÁO CÁO:
 
 ---
 
+## Phiên 26 — Gia cố điểm đăng ký (làm TRƯỚC khi thêm game thứ 6)
+
+```
+Bạn đang làm trong dự án nền tảng game bàn cờ online (Node + TypeScript + Socket.IO backend, React 19 + Vite + TailwindCSS 3 frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: nền tảng có 5 game chạy được. Sắp thêm game thứ 6. Trước đó phải dựng một lưới an toàn.
+
+VÌ SAO PHIÊN NÀY TỒN TẠI: game thứ 5 (Cờ Gánh) từng thêm xong với 771 test xanh, tsc sạch, vite build exit 0 — mà KHÔNG hiện ở sảnh nên không ai chọn được, toàn bộ 1678 dòng thành code chết. Cách chữa khi đó (dùng `Record<GameId, …>` để trình biên dịch ép đủ khoá) chỉ được áp dụng ở 1 trong 4 bảng đăng ký. Phiên này làm nốt 3 bảng còn lại.
+
+NHIỆM VỤ: thực hiện **Task 1** trong `docs/superpowers/plans/2026-08-09-game-hanabi.md`.
+
+CÁCH LÀM:
+1. Đọc "Global Constraints" và "Task 1" trong plan. Plan đã viết sẵn TOÀN BỘ code — dùng đúng code đó.
+2. Làm đúng thứ tự 9 bước.
+
+PHIÊN NÀY KHÔNG ĐỘNG GÌ TỚI GAME MỚI. Không tạo thư mục hanabi, không thêm 'hanabi' vào union nào.
+
+ĐIỂM DỄ SAI:
+1. `GAME_VIEWS` và `TOUR_SCRIPTS` KHÔNG thể là `Record<GameId, X>` đầy đủ, vì Cờ Tỷ Phú CỐ Ý vắng mặt ở cả hai (nó dùng Board.tsx riêng, và hướng dẫn của nó bị bỏ qua có chủ ý vì bàn là WebGL). Phải là `Record<GameId, X | null>` với `monopoly: null`. Đừng cố nhét một giá trị giả vào cho đủ.
+2. Sau khi đổi kiểu, các chỗ đánh chỉ số thẳng vào bảng sẽ hỏng kiểu. Phải đổi sang hàm `layView()` / `layTour()` như plan ghi — có 5 chỗ, ở 3 file. Bỏ sót một chỗ là tsc đỏ; đọc kỹ thông báo lỗi thay vì đoán.
+3. Trong `TourModal.tsx`, `layView()` giờ có thể trả `null`. Nếu code hiện tại giả định View luôn tồn tại, thêm `if (!View) return null;` như plan ghi.
+
+BƯỚC 8 LÀ BẮT BUỘC, KHÔNG ĐƯỢC BỎ: tạm thêm `| 'thu'` vào union `GameId` ở `frontend/src/types/game.ts`, chạy `cd frontend; npx tsc -b`, xác nhận CÓ lỗi ở CẢ BA file (GamePicker.tsx, registry.tsx, tourRegistry.ts), rồi GỠ `| 'thu'` ra và chạy lại cho sạch. Không làm bước này thì không ai biết lưới an toàn có thật hay không — mà cả phiên này chỉ tồn tại vì lần trước không ai kiểm.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- CHỈ được sửa đúng 7 file trong danh sách "Files" của Task 1. Không file nào khác.
+- KHÔNG sửa file của 5 game hiện có (monopoly, nothanks, skull, coup, coganh).
+- KHÔNG đổi hành vi, chỉ đổi KIỂU và cách tra cứu.
+- KHÔNG thêm thư viện npm. Comment bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd backend; npm test` (phải ra 771) và `cd frontend; npx vitest run` (phải ra 88). Không đúng hai con số này thì DỪNG và báo.
+
+KHI XONG, BÁO CÁO:
+- Hai con số test trước/sau (backend phải TĂNG vì thêm 2 test, frontend giữ nguyên 88).
+- Kết quả `cd backend; npx tsc --noEmit` và `cd frontend; npx tsc -b`, `npm run build`.
+- DÁN NGUYÊN output của Bước 8 — tôi cần thấy đủ ba thông báo lỗi TS, và thấy bạn đã gỡ `| 'thu'` ra.
+- `git diff --stat` để tôi xác nhận đúng 7 file.
+- Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 27 — Pháo Hoa: hàm thuần
+
+```
+Bạn đang làm trong dự án nền tảng game bàn cờ online (Node + TypeScript + Socket.IO backend, React + Vite frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: nền tảng có 5 game. Giờ thêm game thứ 6 — **Hanabi (Pháo Hoa)**: 2–5 người, HỢP TÁC, cả bàn cùng thắng hoặc cùng thua. Điều đặc biệt: mỗi người cầm bài quay mặt ra ngoài — thấy bài mọi người khác, KHÔNG thấy bài mình. Cả bàn xếp 5 dây pháo hoa từ 1 tới 5, tối đa 25 điểm.
+
+Phiên này chỉ làm hàm thuần, chưa nối vào đâu cả.
+
+NHIỆM VỤ: thực hiện **Task 2 và Task 3** trong `docs/superpowers/plans/2026-08-09-game-hanabi.md`.
+
+CÁCH LÀM:
+1. Đọc "Global Constraints", "Ba luật sắt của game này", "Task 2", "Task 3" trong plan.
+2. Đọc §1 (luật) và §2.3 trong `docs/superpowers/specs/2026-08-09-game-hanabi-design.md`.
+3. Làm Task 2 xong hẳn (kể cả commit) rồi mới sang Task 3.
+4. TDD cho cả hai: viết test → chạy cho ĐỎ → viết code → chạy cho XANH. Không bỏ bước chạy-cho-đỏ.
+5. Plan đã viết sẵn TOÀN BỘ code test và code cài đặt — dùng đúng code đó, đừng cải tiến, đừng đổi tên biến.
+
+HÀM QUAN TRỌNG NHẤT LÀ `apDungManhMoi`. Nó phải ghi CẢ HAI VẾ:
+- lá KHỚP manh mối  → ghi khẳng định (`mauDung` / `soDung`)
+- lá KHÔNG khớp     → ghi phủ định  (`mauLoai` / `soLoai`)
+Vế phủ định là chủ ý thiết kế, không phải thừa: ở bàn thật, nghe "lá 1 và 3 của bạn là Đỏ" là bạn biết luôn lá 2, 4, 5 KHÔNG đỏ. Đó là gánh nặng trí nhớ thuần tuý nên máy nhớ hộ.
+
+`apDungManhMoi` PHẢI THUẦN: không được sửa mảng `ghiChu` truyền vào, và mảng con (`mauLoai`, `soLoai`) phải là mảng MỚI chứ không dùng chung tham chiếu. Plan có test riêng cho cả hai điều này.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- CHỈ tạo file mới: `backend/src/platform/games/hanabi/types.ts`, `rules.ts`, và `backend/test/hanabi.rules.test.ts`. KHÔNG sửa file nào đang có.
+- KHÔNG đăng ký gì vào registry ở phiên này. KHÔNG thêm 'hanabi' vào union GameId. Chưa tới lúc.
+- KHÔNG gọi `Math.random()` trong `rules.ts`. Mọi ngẫu nhiên đi qua tham số `rng: () => number`.
+- KHÔNG thêm thư viện npm. Comment bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd backend; npm test` — ghi số test xanh.
+
+KHI XONG, BÁO CÁO:
+- Số test xanh trước và sau (phải TĂNG).
+- Kết quả `cd backend; npx tsc --noEmit`.
+- Xác nhận đã commit 2 lần (một cho Task 2, một cho Task 3).
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 28 — Pháo Hoa: máy trạng thái ⚠️ PHIÊN DỄ SAI
+
+```
+Bạn đang làm trong dự án nền tảng game bàn cờ online (Node + TypeScript + Socket.IO backend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: phiên trước đã xong `types.ts` và `rules.ts` của game Pháo Hoa (Hanabi). Giờ dựng máy trạng thái: ba hành động (đánh bài / bỏ bài / cho manh mối) và ba đường kết thúc ván.
+
+NHIỆM VỤ: thực hiện **Task 4** trong `docs/superpowers/plans/2026-08-09-game-hanabi.md`.
+
+CÁCH LÀM:
+1. Đọc "Global Constraints", "Ba luật sắt của game này", "Task 4" trong plan.
+2. Đọc §1.5, §1.5b, §2.5, §2.7, §2.8 trong `docs/superpowers/specs/2026-08-09-game-hanabi-design.md`.
+3. TDD: viết CẢ HAI file test trước → chạy cho ĐỎ → viết `engine.ts` → chạy cho XANH.
+4. Plan đã viết sẵn toàn bộ code — dùng đúng code đó.
+
+ĐÂY LÀ PHIÊN DỄ SAI NHẤT CỦA ĐỢT NÀY. Bốn chỗ chết người:
+
+1. ⚠️ **LOG KHÔNG BAO GIỜ ĐƯỢC NÊU TÊN LÁ VỪA RÚT.** Dòng log trong hàm `rutLa` phải đúng là `"{tên} rút 1 lá mới."` — không màu, không số. Viết `pushLog(\`... rút ${nhanLa(la)}\`)` là phản xạ tự nhiên của bất kỳ ai, VÀ NÓ PHÁ SẠCH GAME: nền tảng chỉ có MỘT mảng logs phát cho mọi người, không lọc theo người xem, nên nêu tên lá ở đó là lộ bài của chính chủ. Có test riêng bắt lỗi này.
+
+2. ⚠️ **`tay` và `ghiChu` phải xoá CÙNG MỘT NHỊP.** Xoá lá ở ô i thì phải xoá ghi chú ở ô i ngay lập tức. Plan gói việc này vào một hàm `rutKhoiTay` — dùng đúng hàm đó, đừng viết `splice` rải rác. Lệch một ô là cả bàn suy luận sai mà không ai biết.
+
+3. ⚠️ **Đếm ngược lượt cuối rất dễ lệch một nhịp.** Khi bộ bài cạn, bộ đếm được ĐẶT (không trừ) ở cuối lượt đó, rồi mới trừ dần từ lượt sau. Nhờ vậy mỗi người được đúng 1 lượt cuối. Plan có ví dụ kiểm tay cho 2 người và test riêng cho cả 2 lẫn 4 người. Cả ba hành động phải dùng CHUNG hàm `ketThucLuot` — viết ba bản riêng là cách chắc chắn nhất để lệch.
+
+4. ⚠️ **Thứ tự trong `manhMoi`: phải biết manh mối trỏ vào mấy lá TRƯỚC khi trừ xu.** Trừ xu rồi mới phát hiện nó trỏ vào 0 lá là mất trắng một xu của cả bàn, âm thầm, không ai nhận ra tới cuối ván. Tương tự, `boLa` phải kiểm "đang đủ 8 xu" TRƯỚC khi động vào tay bài.
+
+CŨNG QUAN TRỌNG: trong `danh`, việc kiểm kết thúc ván phải nằm TRƯỚC việc rút lá thay thế. Cháy hết cầu chì rồi thì không rút thêm lá, không chuyển lượt, và điểm chốt tại đó.
+
+TUYỆT ĐỐI KHÔNG thêm hành động "bỏ lượt" / "pass". Game này không có, và spec §1.5b chứng minh nó không cần thiết (người tới lượt LUÔN có ít nhất một hành động hợp lệ ở mọi mức xu). Thêm vào là mở đường treo ván.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- CHỈ tạo `backend/src/platform/games/hanabi/engine.ts`, `backend/test/hanabi.engine.test.ts`, `backend/test/hanabi.ketThuc.test.ts`.
+- KHÔNG sửa `types.ts` và `rules.ts` đã xong ở phiên trước. Nếu thấy phải sửa, DỪNG và báo cho tôi.
+- KHÔNG đăng ký vào registry ở phiên này.
+- Tên hàm bỏ bài là `boLa`, KHÔNG phải `bo` — `bo` đã là tên trường bộ bài trong state.
+- Câu thông báo lỗi phải giữ NGUYÊN TỪNG CHỮ theo bảng trong plan.
+- KHÔNG thêm thư viện npm. Comment bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd backend; npm test` — ghi số test xanh.
+
+KHI XONG, BÁO CÁO:
+- Số test xanh trước và sau.
+- Kết quả `cd backend; npx tsc --noEmit`.
+- DÁN NGUYÊN thân hàm `rutLa` của bạn ra đây — tôi cần tự mắt xác nhận dòng log không nêu tên lá.
+- Xác nhận cả ba hành động đều gọi cùng một hàm `ketThucLuot` (dán 3 dòng gọi đó).
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 29 — Pháo Hoa: module + `viewFor` NGƯỢC CHIỀU + bất biến ⚠️
+
+```
+Bạn đang làm trong dự án nền tảng game bàn cờ online (Node + TypeScript + Socket.IO backend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: engine Pháo Hoa đã xong. Giờ viết adapter cắm vào nền tảng, đăng ký vào registry, và viết bộ test bất biến.
+
+NHIỆM VỤ: thực hiện **Task 5 và Task 6** trong `docs/superpowers/plans/2026-08-09-game-hanabi.md`.
+
+CÁCH LÀM:
+1. Đọc "Global Constraints", "Task 5", "Task 6" trong plan.
+2. Đọc §2.6 trong `docs/superpowers/specs/2026-08-09-game-hanabi-design.md` — mục quan trọng nhất của cả spec.
+3. Mở `backend/src/platform/games/coganh/module.ts` đọc trước để thấy khuôn 11 hook.
+4. Làm Task 5 xong hẳn (kể cả commit) rồi mới sang Task 6.
+5. TDD: viết test → ĐỎ → viết code → XANH.
+
+⚠️ ĐIỂM CHẾT NGƯỜI CỦA PHIÊN NÀY — `viewFor` CHẠY NGƯỢC CHIỀU MỌI GAME TRƯỚC:
+
+Skull và Đảo Chính giấu bài NGƯỜI KHÁC khỏi người xem.
+Pháo Hoa giấu bài **CỦA CHÍNH NGƯỜI XEM** và để lộ bài của mọi người khác.
+
+  tay: p.id === playerId ? null : p.tay      ← ĐÚNG
+  tay: p.id === playerId ? p.tay : null      ← SAI, ngược 180 độ
+
+Viết theo quán tính là sai, và `tsc` KHÔNG bắt được vì hai kiểu giống hệt nhau. Chỉ có test bắt được. Plan có `hanabi.viewFor.test.ts` khẳng định CẢ HAI CHIỀU — chạy nó xong hãy tin.
+
+Ba nguồn phải giấu:
+  1. `bo` (bộ bài chưa rút) — giấu với TẤT CẢ, thay bằng `soLaConLai`
+  2. `players[người xem].tay` — bài của chính người xem
+  3. `logs` — đã lo ở phiên 28, không xử lý ở đây
+
+ĐIỂM DỄ SAI THỨ HAI: thêm `'hanabi'` vào union `GameId` trong `backend/src/platform/types.ts` sẽ làm `GAME_MODULES` ĐỎ ngay, vì phiên 26 đã bỏ `Partial` khỏi nó. ĐÓ LÀ LƯỚI AN TOÀN HOẠT ĐỘNG ĐÚNG — đừng "sửa" bằng cách thêm `Partial` lại. Thêm mục `hanabi: hanabiModule` vào bảng là hết đỏ.
+
+VỀ TASK 6 — TEST BẤT BIẾN:
+Hanabi KHÔNG có pha chờ nào (mỗi lượt đúng một người hành động), nên KHÔNG cần phép quét chống treo ván kiểu skull/coup. Dùng khuôn `backend/test/coganh.batBien.test.ts`: 300 ván gieo hạt cố định, 7 bất biến. Bất biến quan trọng nhất là số 3 (`ghiChu.length === tay.length` ở MỌI thời điểm) và số 6 (người tới lượt luôn còn hành động).
+
+Ở Bước 3 của Task 6 có đợt FUZZ TẠM 3000 ván. Chạy xong PHẢI XOÁ FILE `backend/test/_fuzz.tmp.test.ts`, không commit nó.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- Chỉ sửa `backend/src/platform/types.ts` (thêm ĐÚNG một giá trị vào union) và `backend/src/platform/registry.ts` (thêm ĐÚNG hai dòng).
+- KHÔNG sửa `engine.ts`, `rules.ts`, `types.ts` của hanabi đã xong. Nếu thấy phải sửa, DỪNG và báo.
+- KHÔNG sửa gì trong `frontend/` ở phiên này.
+- KHÔNG sửa file của 5 game cũ.
+- Chỉ `module.ts` được gọi `Math.random()`.
+- KHÔNG thêm thư viện npm. Comment bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd backend; npm test` — ghi số test xanh.
+
+KHI XONG, BÁO CÁO:
+- Số test xanh trước và sau.
+- Kết quả `cd backend; npx tsc --noEmit`.
+- DÁN NGUYÊN hàm `viewFor` của bạn ra đây — tôi cần tự mắt kiểm chiều giấu bài.
+- Dán output đợt fuzz 3000 ván, VÀ chạy `git status` xác nhận `_fuzz.tmp.test.ts` đã xoá.
+- Xác nhận 5 game cũ vẫn chạy: mở một ván cho mỗi game.
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 30 — Pháo Hoa: giao diện + đăng ký frontend
+
+```
+Bạn đang làm trong dự án nền tảng game bàn cờ online (React 19 + Vite + TailwindCSS 3 frontend, Node + TypeScript backend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: backend Pháo Hoa đã xong và đã đăng ký. Giờ làm màn hình để chơi thật. Sau phiên này game CHƠI ĐƯỢC.
+
+NHIỆM VỤ: thực hiện **Task 7 và Task 8** trong `docs/superpowers/plans/2026-08-09-game-hanabi.md`.
+
+CÁCH LÀM:
+1. Đọc "Global Constraints", "Task 7", "Task 8" trong plan.
+2. Mở `frontend/src/games/coganh/CoGanhView.tsx` đọc trước để thấy phong cách và cách nhận props.
+3. Làm Task 7 xong hẳn (kể cả commit) rồi mới sang Task 8.
+4. Task 7 có TDD (hai hàm thuần); Task 8 không test được nên phải chơi thử.
+5. Plan đã viết sẵn TOÀN BỘ code — dùng đúng code đó, đừng đổi class Tailwind, đừng đổi tên biến.
+
+PHIÊN NÀY LÀ TẦNG DUY NHẤT KHÔNG CÓ TEST TỰ ĐỘNG NÀO CHE — frontend chạy `environment: 'node'` nên không render được component. Luật đã đúng và đã test vét kỹ ở phiên 27–29; nguy hiểm ở đây là thứ chỉ nhìn mới thấy.
+
+BỐN ĐIỂM DỄ SAI:
+
+1. **Thêm `'hanabi'` vào union `GameId` ở `frontend/src/types/game.ts` sẽ làm tsc ĐỎ ở BA chỗ cùng lúc**: `GamePicker.tsx`, `registry.tsx`, `tourRegistry.ts`. ĐÓ LÀ LƯỚI AN TOÀN CỦA PHIÊN 26 HOẠT ĐỘNG ĐÚNG. Sửa cả ba là hết đỏ. Đừng nới lỏng kiểu để cho hết đỏ.
+
+2. **`tourRegistry.ts` ở phiên này để `hanabi: null`** kèm comment "TẠM — Task 9 thay bằng hanabiTour". Đừng import kịch bản tour, nó chưa tồn tại.
+
+3. **`BANG_GAME` trong `GamePicker.tsx` có trường `emoji`** mà `GameModule` bên backend KHÔNG có. Rất dễ quên vì bốn trường kia copy thẳng từ module. Dùng `emoji: '🎆'`.
+
+4. **Ranh giới "nhớ hộ" vs "suy luận hộ"** — hàm `docGhiChu` ĐƯỢC PHÉP suy ra "loại trừ hết 4 màu thì là màu còn lại" (cùng một thông tin, chỉ gọn hơn). NHƯNG TUYỆT ĐỐI KHÔNG được đối chiếu với dây pháo hoa hay bãi thải để kết luận "lá này đánh được". Phần đối chiếu với tình hình trên bàn CHÍNH LÀ GAME — làm hộ là hỏng game. Xem spec §2.4.
+
+BƯỚC 3 CỦA TASK 8 LÀ BẮT BUỘC: chạy `cd backend; npm run dev` và `cd frontend; npm run dev`, mở trình duyệt, VÀO SẢNH VÀ NHÌN THẤY THẺ "🎆 Pháo Hoa", bấm chọn được, bắt đầu ván được. Đây chính là bước đã trượt ở game thứ 5. Không thấy thẻ thì DỪNG và sửa, đừng đi tiếp.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- KHÔNG sửa gì trong `backend/`. `cd backend; npm test` phải giữ nguyên con số.
+- KHÔNG sửa `frontend/src/components/tour/`, `MiniGameScreen.tsx`, `App.tsx`, hay file của 5 game cũ.
+- Với `types/game.ts`, `registry.tsx`, `tourRegistry.ts`, `GamePicker.tsx`: chỉ THÊM, không dọn dẹp, không refactor.
+- KHÔNG thêm thư viện npm. Comment bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd frontend; npx vitest run` và `cd backend; npm test` — ghi lại hai con số.
+
+KHI XONG, BÁO CÁO:
+- Hai con số test trước/sau (backend phải KHÔNG ĐỔI).
+- Kết quả `cd frontend; npx tsc -b` và `npm run build`.
+- Xác nhận đã tự mắt nhìn thấy thẻ "Pháo Hoa" ở sảnh và bắt đầu được một ván. Mô tả bạn thấy gì trên màn hình.
+- `git diff --stat` để tôi xác nhận không sửa file ngoài danh sách.
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 31 — Pháo Hoa: hướng dẫn chơi + kiểm thử trình duyệt + chốt sổ
+
+```
+Bạn đang làm trong dự án nền tảng game bàn cờ online (React 19 + Vite + TailwindCSS 3 frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: Pháo Hoa đã chơi được. Đây là phiên cuối — viết kịch bản hướng dẫn tương tác, kiểm thử bằng Playwright, rồi chốt sổ.
+
+NHIỆM VỤ: thực hiện **Task 9 và Task 10** trong `docs/superpowers/plans/2026-08-09-game-hanabi.md`.
+
+CÁCH LÀM:
+1. Đọc "Global Constraints", "Task 9", "Task 10" trong plan.
+2. Đọc `frontend/src/games/coganh/tour.ts` để thấy khuôn mẫu kịch bản và kiểu `TourScript`.
+3. Đọc §4.7 trong `docs/superpowers/specs/2026-08-09-game-hanabi-design.md`.
+4. Làm ĐÚNG từng bước, commit sau mỗi task.
+
+BỐN CHỖ DỄ SAI:
+
+1. **Bước 1 của tour phải là bước GIỚI THIỆU**: không có `anchor`, không khoét lỗ sáng, thẻ canh giữa màn hình. Phải trả lời đủ 4 câu: mấy người (2–5) · dài bao lâu (~20 phút) · điều gì làm nên game (bạn thấy bài mọi người khác nhưng không thấy bài mình) · thắng bằng cách nào (cả bàn xếp đủ 5 dây từ 1 tới 5, tối đa 25 điểm).
+
+2. **Mọi `anchor` phải lấy từ hằng `NEO`** nhập từ `./types`, KHÔNG BAO GIỜ gõ chuỗi trần. Đó là cách chống gõ sai bằng tầng biên dịch.
+
+3. **Hàm dựng ván giả phải trả kiểu `HanabiViewState` THẬT, KHÔNG được ép kiểu** `as unknown as` hay khai `Record<string, unknown>`. Frontend không render test được, nên việc TypeScript kiểm tra từng object literal của ván giả là cơ chế an toàn DUY NHẤT của tính năng này. Đợt hướng dẫn chơi trước đã mất phần bảo vệ đó vì một phép ép kiểu và phải sửa lại sau review.
+
+4. **CẠM BẪY `moPhongChon`**: nếu ván giả cần mô phỏng "đang chọn một lá" hay "đang rê một màu", giá trị đó phải là giá trị DỰ PHÒNG khi render, KHÔNG phải giá trị khởi tạo `useState`. Lý do: `TourModal` render `<View>` ở cùng vị trí và KHÔNG truyền `key`, nên React không remount component giữa các bước — giá trị khởi tạo `useState` chỉ chạy một lần ở bước đầu rồi đứng im. Đây đúng lỗi đã mắc ở Cờ Gánh. Nếu kịch bản không cần mô phỏng lựa chọn nào thì bỏ qua, nhưng phải CÓ Ý THỨC bỏ qua.
+
+VỀ TASK 10 — KIỂM THỬ BẰNG PLAYWRIGHT:
+Cài ở thư mục tạm, KHÔNG đụng `package.json` của dự án. Cạm bẫy số một: token reconnect nằm ở `localStorage` dưới một khoá `ctp_token`, nên MỖI NGƯỜI CHƠI PHẢI LÀ MỘT `BrowserContext` RIÊNG — hai tab cùng trình duyệt sẽ ghi đè token của nhau.
+
+Ba mục quan trọng nhất trong 11 mục:
+  1. Mở sảnh, thấy thẻ "🎆 Pháo Hoa", chọn được, bắt đầu được. (Mục đã trượt ở game thứ 5.)
+  2. Bắt khung WebSocket thật: trong `game_state_update` gửi cho A, `players[A].tay` phải là `null`, `players[B].tay` phải có đủ mau/so, và KHÔNG có trường `bo`.
+  3. Đọc toàn bộ `logs` sau một ván đầy đủ: mọi dòng chứa chữ "rút" phải khớp đúng mẫu `^.+ rút 1 lá mới\.$`.
+
+Ở Bước 4, trong `docs/PROMPT-SESSION-SAU.md` phải GHI SỐ ĐO THẬT (backend / test / frontend / tour / tổng) và ĐỐI CHIẾU với ước lượng ~1870 dòng ở §8 của spec. Bài học về sai số ước lượng chỉ có giá trị nếu mỗi lần đều ghi lại — đừng bỏ qua phần đối chiếu.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- KHÔNG sửa gì trong `backend/src/`.
+- KHÔNG sửa `frontend/src/components/tour/`, `MiniGameScreen.tsx`, hay file của 5 game cũ.
+- KHÔNG sửa `HanabiView.tsx` trừ khi phải THÊM thuộc tính `data-tour` còn thiếu. Nếu phải đổi cấu trúc JSX mới gắn được điểm neo thì nghĩa là phiên 30 làm thiếu — DỪNG và báo cho tôi.
+- Với `tourRegistry.ts`: chỉ đổi `hanabi: null` thành `hanabi: hanabiTour` và thêm 1 import.
+- KHÔNG thêm thư viện npm vào dự án. Comment bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd frontend; npx vitest run` và `cd backend; npm test` — ghi lại hai con số.
+
+KHI XONG, BÁO CÁO:
+- Hai con số test trước/sau.
+- Kết quả `cd frontend; npx tsc -b` và `npm run build`.
+- Xác nhận `TOUR_SCRIPTS` giờ có đủ 5 kịch bản: coup, skull, nothanks, coganh, hanabi (và `monopoly: null` cố ý).
+- Đi qua ĐỦ 11 mục Playwright của Task 10, đánh dấu mục nào ĐẠT, mục nào HỎNG, mục nào chưa kiểm được. Với mục 2 và 3, dán bằng chứng thật (khung WebSocket, dòng log).
+- Dán đoạn bạn vừa thêm vào `docs/PROGRESS.md` và `docs/PROMPT-SESSION-SAU.md` — tôi sẽ kiểm số đo có phải số thật không.
+- Xác nhận 5 game cũ vẫn mở được ván.
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
 ## Khi Gemini làm sai — câu nói để kéo nó về
 
 Dán nguyên câu, đừng giải thích dài:
@@ -1070,6 +1384,11 @@ Dán nguyên câu, đừng giải thích dài:
 | Nó báo xong mà chưa chạy verify | `Hãy chạy lại đầy đủ các lệnh trong mục "KHI XONG, BÁO CÁO" và dán nguyên kết quả ra. Tôi cần thấy output thật, không cần bạn tóm tắt.` |
 | Nó sửa Board.tsx | `Board.tsx nằm trong danh sách cấm. Nếu bạn thấy mình PHẢI sửa nó thì nghĩa là bạn đã làm sai ở bước trước — hãy đọc lại Task 6 của plan platform-refactor, đặc biệt đoạn nói useSocket.ts phải giữ nguyên tên hàm xuất.` |
 | **(Coup)** Nó sửa phép quét cho test xanh | `Phép quét chống treo ván là cổng chất lượng, không phải code để chiều test. Hãy git checkout backend/test/coup.deadlockSweep.test.ts để khôi phục nguyên bản, rồi sửa onPlayerLeave trong module.ts cho tới khi mọi ca xanh.` |
+| **(Pháo Hoa)** Log nêu tên lá vừa rút | `Dòng log lúc rút bài đang nêu màu và số của lá. Nền tảng chỉ có MỘT mảng logs phát cho tất cả mọi người, không lọc theo người xem — nên bạn vừa lộ bài của chính người rút và phá sạch game. Sửa lại thành đúng chuỗi "{tên} rút 1 lá mới." rồi chạy lại hanabi.ketThuc.test.ts.` |
+| **(Pháo Hoa)** `viewFor` giấu ngược chiều | `viewFor của Pháo Hoa chạy NGƯỢC với Skull và Đảo Chính: nó giấu bài của CHÍNH người xem và để lộ bài của mọi người khác. Dòng đúng là "tay: p.id === playerId ? null : p.tay". Sửa rồi chạy hanabi.viewFor.test.ts — file đó khẳng định cả hai chiều.` |
+| **(Pháo Hoa)** Nó thêm hành động "bỏ lượt" | `Hanabi không có hành động bỏ lượt. Spec §1.5b chứng minh người tới lượt LUÔN có ít nhất một hành động hợp lệ ở mọi mức xu, nên nó không cần thiết — và thêm vào là mở đường cho cả bàn bỏ lượt vô hạn. Hãy gỡ bỏ.` |
+| **(Pháo Hoa)** Nó nới lỏng kiểu cho hết đỏ | `Việc tsc đỏ ở GamePicker/registry/tourRegistry sau khi bạn thêm 'hanabi' vào union là LƯỚI AN TOÀN HOẠT ĐỘNG ĐÚNG, không phải lỗi. Đừng thêm Partial<> hay đổi về Record<string, ...>. Hãy khai đủ khoá hanabi ở cả ba bảng.` |
+| **(Pháo Hoa)** Máy suy luận hộ "lá này đánh được" | `docGhiChu chỉ được gộp thứ ĐÃ ĐƯỢC NÓI RA (loại trừ đủ 4 màu thì suy ra màu còn lại). Đối chiếu với dây pháo hoa hay bãi thải để kết luận lá nào an toàn là làm hộ người chơi đúng cái phần tạo nên game. Xem spec §2.4 và gỡ phần đó.` |
 | **(Coup)** Nó bỏ cờ `choMoCuaSoChan` vì tưởng thừa | `Cờ choMoCuaSoChan không thừa. Nó tồn tại để hàng đợi pendingLoss được giải quyết TRƯỚC khi mở cửa sổ chặn — nếu không, người thua thách sẽ chặn được bằng chính lá họ sắp phải lật. Hãy khôi phục nó và chạy lại test "CA KINH ĐIỂN".` |
 | **(Coup)** `viewFor` lộ bài | `Test chống rò rỉ đang đỏ nghĩa là người chơi mở DevTools là thấy hết bài đối thủ — game mất sạch ý nghĩa. Đừng làm gì khác cho tới khi nó xanh. Kiểm đủ 4 nguồn: deck, lá úp người khác, exchangeDraw, và lá mới rút sau khi thắng thách.` |
 | **(Tour)** Nó bỏ `#tour-san-khau` trong querySelector | `Bạn đã viết querySelector trần trụi. Khi tour mở giữa ván thật, trên màn có HAI bản cùng component game, và câu lệnh đó sẽ bắt nhầm phần tử của ván THẬT nằm dưới lớp phủ. Hãy đổi lại thành querySelector('#tour-san-khau [data-tour="..."]') đúng như plan.` |

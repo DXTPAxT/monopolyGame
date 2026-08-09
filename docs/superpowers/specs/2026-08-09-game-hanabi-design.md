@@ -468,6 +468,9 @@ manhMoi       {A} mách {B}: lá {ds vị trí, 1-based} mang màu {Màu}. (còn
 
 danh (được)   {A} đánh lá {i} — {Màu} {n}. Xếp được! Dây {Màu} lên {n}.
 danh (tới 5)  {A} đánh lá {i} — {Màu} 5. Dây {Màu} hoàn thành! Hồi 1 xu manh mối.
+danh (tới 5,  {A} đánh lá {i} — {Màu} 5. Dây {Màu} hoàn thành!
+  đang đủ 8    ↑ BỎ vế "Hồi 1 xu" — hoàn thành dây khi đang đủ 8 xu là có thật
+  xu)            (xu chỉ hồi khi đang dưới 8), và ghi "hồi 1 xu" là nói sai sự thật.
 danh (hỏng)   {A} đánh lá {i} — {Màu} {n}. Không xếp được, cháy 1 cầu chì ({c}/3).
 
 bo            {A} bỏ lá {i} — {Màu} {n}. Hồi 1 xu manh mối (còn {x}).
