@@ -5,7 +5,7 @@ import type { Player, ChatMessage, RoomSettings } from '../types/game';
 import { TOKEN_SKINS, BOARD_SKINS, DICE_SKINS } from '../data/skins';
 import { GamePicker, duSoNguoiChoGame, DANH_SACH_GAME } from './lobby/GamePicker';
 import { TourModal } from './tour/TourModal';
-import { TOUR_SCRIPTS, coTour } from '../games/tourRegistry';
+import { layTour, coTour } from '../games/tourRegistry';
 import { daXemTour } from './tour/daXem';
 
 interface GameLobbyProps {
@@ -305,7 +305,7 @@ export function GameLobby({
                   onClick={() => setMoTour(true)}
                   className="w-full py-2.5 rounded-xl border border-cyan-500/30 bg-cyan-950/20 hover:bg-cyan-950/40 text-cyan-300 text-xs font-bold flex items-center justify-center gap-2 transition"
                 >
-                  📖 Xem hướng dẫn chơi {TOUR_SCRIPTS[gameIdHienTai].displayName}
+                  📖 Xem hướng dẫn chơi {layTour(gameIdHienTai)!.displayName}
                   {!daXemTour(gameIdHienTai) && (
                     <span
                       className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"
@@ -531,8 +531,8 @@ export function GameLobby({
 
       </div>
 
-      {moTour && coTour(gameIdHienTai) && (
-        <TourModal script={TOUR_SCRIPTS[gameIdHienTai]} onDong={() => setMoTour(false)} />
+      {moTour && layTour(gameIdHienTai) && (
+        <TourModal script={layTour(gameIdHienTai)!} onDong={() => setMoTour(false)} />
       )}
     </div>
   );

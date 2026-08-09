@@ -4,7 +4,7 @@
 // ============================================================
 
 import { useState } from 'react';
-import { GAME_VIEWS } from '../../games/registry';
+import { layView } from '../../games/registry';
 import { TOI, type TourScript } from './types';
 import { TourOverlay } from './TourOverlay';
 import { danhDauDaXem } from './daXem';
@@ -19,7 +19,7 @@ interface Props {
 export function TourModal({ script, onDong, canhBao }: Props) {
   const [buoc, setBuoc] = useState(0);
   const step = script.steps[buoc];
-  const View = GAME_VIEWS[script.gameId];
+  const View = layView(script.gameId);
 
   const dong = () => {
     danhDauDaXem(script.gameId);

@@ -10,7 +10,7 @@ import { coupModule } from './games/coup/module';
 import { coGanhModule } from './games/coganh/module';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const GAME_MODULES: Partial<Record<GameId, GameModule<any>>> = {
+export const GAME_MODULES: Record<GameId, GameModule<any>> = {
   monopoly: monopolyModule,
   nothanks: noThanksModule,
   skull: skullModule,

@@ -43,3 +43,22 @@ describe('registry — mọi module phải cài đủ hook vòng đời', () => 
     }
   });
 });
+
+describe('mọi GameId đều có module', () => {
+  it('không có khoá nào trong GAME_MODULES bị bỏ trống', () => {
+    // GAME_MODULES là Record<GameId, …> đầy đủ (KHÔNG phải Partial), nên
+    // thiếu một game là `tsc` đỏ. Test này chốt thêm ở tầng chạy thật.
+    for (const [key, mod] of Object.entries(GAME_MODULES)) {
+      expect(mod, `game "${key}" chưa có module`).toBeTruthy();
+      expect(mod.id).toBe(key);
+    }
+  });
+
+  it('mọi module đều khai minPlayers ≤ maxPlayers và ≥ 2', () => {
+    for (const mod of Object.values(GAME_MODULES)) {
+      expect(mod.minPlayers).toBeGreaterThanOrEqual(2);
+      expect(mod.minPlayers).toBeLessThanOrEqual(mod.maxPlayers);
+    }
+  });
+});
+

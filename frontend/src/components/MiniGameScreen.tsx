@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { AlertCircle, HelpCircle, LogOut, Volume2, VolumeX, X } from 'lucide-react';
-import { GAME_VIEWS, type GameViewProps } from '../games/registry';
+import { layView, type GameViewProps } from '../games/registry';
 import { ChatPanel } from './ChatPanel';
 import { GameLogs } from './GameLogs';
 import { isSoundMuted, setSoundMuted } from '../utils/sound';
 import type { ChatMessage } from '../types/game';
 import { TourModal } from './tour/TourModal';
-import { TOUR_SCRIPTS, coTour } from '../games/tourRegistry';
+import { layTour, coTour } from '../games/tourRegistry';
 
 interface Props extends GameViewProps {
   gameId: string;
@@ -28,7 +28,7 @@ export function MiniGameScreen(props: Props) {
   const [moTour, setMoTour] = useState(false);
   const toggleMute = () => { const v = !muted; setSoundMuted(v); setMuted(v); };
 
-  const View = GAME_VIEWS[gameId];
+  const View = layView(gameId);
   const logs = (viewProps.view.logs as string[]) ?? [];
 
   return (
@@ -96,9 +96,9 @@ export function MiniGameScreen(props: Props) {
         </aside>
       </div>
 
-      {moTour && coTour(gameId) && (
+      {moTour && layTour(gameId) && (
         <TourModal
-          script={TOUR_SCRIPTS[gameId]}
+          script={layTour(gameId)!}
           onDong={() => setMoTour(false)}
           canhBao="Ván vẫn đang chạy — đồng hồ không dừng."
         />
