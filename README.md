@@ -1,6 +1,6 @@
 # Bàn Cờ Online — Multi-Game Platform Realtime
 
-Dự án này là một **nền tảng game bàn cờ trực tuyến** chạy trên web, chơi 2–6 người qua mã phòng thời gian thực. Hiện có 3 game: **Cờ Tỷ Phú**, **Không, Cảm Ơn!**, **Sọ & Hoa Hồng**.
+Dự án này là một **nền tảng game bàn cờ trực tuyến** chạy trên web, chơi 2–6 người qua mã phòng thời gian thực. Hiện có 5 game: **Cờ Tỷ Phú**, **Không, Cảm Ơn!**, **Sọ & Hoa Hồng**, **Đảo Chính**, **Cờ Gánh**.
 
 ## Công Nghệ Sử Dụng
 

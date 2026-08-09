@@ -70,7 +70,7 @@ describe('bất biến qua 300 ván ngẫu nhiên', () => {
         expect(r.ok).toBe(true);
         expect(demQuan(s.ban, benDi)).toBeGreaterThanOrEqual(truoc);
 
-        // — Bất biến #5: ketThuc một khi đã đặt thì không đổi nữa —
+        // — Bất biến #5: ketThuc một khi đã đặt tính không đổi nữa —
         if (s.ketThuc) {
           const chot = JSON.stringify(s.ketThuc);
           diChuyen(s, ai, tu, nuoc.den); // nước thừa sau khi ván xong

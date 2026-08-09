@@ -293,3 +293,28 @@ không, thẻ chú thích có tràn mép trên màn hẹp không. Danh sách 18 
 `docs/superpowers/plans/2026-08-09-huong-dan-choi.md`; mục quan trọng nhất là mở tour **giữa ván
 thật** để xác nhận lỗ sáng bám vào ván giả chứ không phải ván thật nằm dưới.
 
+## ĐÃ XONG THÊM (2026-08-09, game #5 "Cờ Gánh")
+Spec: `docs/superpowers/specs/2026-08-09-game-coganh-design.md`
+Plan: `docs/superpowers/plans/2026-08-09-game-coganh.md`
+
+- `platform/games/coganh/{types,rules,engine,module}.ts` — bàn 5×5, 2 người, gánh + vây.
+  Quân bị ăn ĐỔI MÀU nên tổng luôn đúng 16 quân.
+- **Game đầu tiên KHÔNG có pha chờ nào** — một hành động duy nhất (`di_chuyen`), luôn thuộc
+  về đúng một người. Không cần `deadlockSweep`; thay bằng `coganh.batBien.test.ts` chạy
+  300 ván gieo hạt cố định với 5 bất biến.
+- **Bất biến then chốt: người tới lượt LUÔN có ≥1 nước đi.** Vì bước "vây" chỉ xét nhóm của
+  ĐỐI PHƯƠNG và chạy ngay trước lượt của họ, mọi nhóm 0 khí đã đổi màu xong → bí nước không
+  thể xảy ra. Luật "hết nước đi thì thua" vẫn viết nhưng là lưới an toàn không bao giờ chạm.
+- **Danh sách nước đi hợp lệ do server tính, gửi kèm `viewFor`** → frontend không có bản
+  luật thứ hai. `tinhGoiY` phục vụ ba việc: gợi ý giao diện, xem trước ăn quân, kiểm bí nước.
+- `viewFor` bỏ `lichSuThe` (~6 KB mỗi lần broadcast nếu quên).
+- Đồng hồ 60 giây/nước, hết giờ xử thua. Đua với ân hạn reconnect 60s là vô hại vì
+  `onPlayerLeave` không ghi đè `ketThuc` đã có — có test riêng cho ca này.
+- FE: `BanCo.tsx` (SVG 26 nét + 25 `<button>`), gợi ý nước đi, xem trước quân bị ăn
+  (rê chuột trên PC, badge số + chạm giữ trên mobile). Tour 6 bước.
+- ⚠️ **Cạm bẫy đã chặn:** `moPhongChon` của tour phải dùng làm giá trị DỰ PHÒNG chứ không
+  phải giá trị khởi tạo `useState` — `TourModal` render `<View>` cùng vị trí không có `key`
+  nên component không remount giữa các bước.
+- Backend 771 test xanh, `tsc` sạch. FE 88 test xanh, `vite build` exit 0.
+
+
