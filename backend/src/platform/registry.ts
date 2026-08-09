@@ -7,6 +7,7 @@ import { monopolyModule } from './games/monopoly/module';
 import { noThanksModule } from './games/nothanks/module';
 import { skullModule } from './games/skull/module';
 import { coupModule } from './games/coup/module';
+import { coGanhModule } from './games/coganh/module';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const GAME_MODULES: Partial<Record<GameId, GameModule<any>>> = {
@@ -14,6 +15,7 @@ export const GAME_MODULES: Partial<Record<GameId, GameModule<any>>> = {
   nothanks: noThanksModule,
   skull: skullModule,
   coup: coupModule,
+  coganh: coGanhModule,
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
