@@ -14,8 +14,14 @@ export interface HinhChuNhat {
 export type PhiaDat = 'tren' | 'duoi' | 'trai' | 'phai';
 
 export interface TourStep {
-  /** Giá trị `data-tour` của phần tử cần tô sáng. Luôn lấy từ bảng NEO của game. */
-  anchor: string;
+  /**
+   * Giá trị `data-tour` của phần tử cần tô sáng. Luôn lấy từ bảng NEO của game.
+   *
+   * BỎ TRỐNG = bước GIỚI THIỆU: không khoét lỗ sáng, không vẽ đường chỉ, thẻ chú thích nằm
+   * giữa màn hình và ván giả hiện mờ phía sau làm nền. Dùng cho bước đầu mỗi kịch bản để
+   * người học nhìn được toàn cảnh trước khi bị kéo vào từng chi tiết.
+   */
+  anchor?: string;
   title: string;
   body: string;
   /**

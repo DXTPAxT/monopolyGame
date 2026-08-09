@@ -59,6 +59,12 @@ export const coGanhTour: TourScript = {
   displayName: 'Cờ Gánh',
   steps: [
     {
+      // Bước giới thiệu: không có `anchor` nên không khoét lỗ sáng, thẻ nằm giữa màn hình.
+      title: 'Cờ Gánh — cờ dân gian Việt Nam',
+      body: 'Đúng 2 người, bàn 5×5, không xúc xắc và không giấu bài — thắng thua hoàn toàn do tính toán. Điều khiến nó khác mọi cờ khác: quân bị ăn KHÔNG bị loại mà ĐỔI MÀU sang phe người ăn, nên trên bàn luôn đủ 16 quân và thế cờ lật ngược liên tục. Bạn thắng khi đối phương không còn quân nào. Sáu bước sau đây chỉ bạn cách đi và hai cách ăn quân.',
+      view: van(),
+    },
+    {
       anchor: NEO.banCo,
       title: 'Bàn 5×5, và những đường chéo xen kẽ',
       body: 'Quân đi MỘT bước theo đường kẻ, sang điểm trống. Nhìn kỹ: không phải điểm nào cũng có đường chéo. Điểm ở tâm đi được 8 hướng, điểm ngay bên cạnh nó chỉ đi được dọc và ngang. Đây là thứ quyết định cả ván cờ.',

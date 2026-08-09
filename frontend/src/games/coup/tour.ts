@@ -94,6 +94,12 @@ export const coupTour: TourScript = {
   displayName: 'Đảo Chính',
   steps: [
     {
+      // Bước giới thiệu: không có `anchor` nên không khoét lỗ sáng, thẻ nằm giữa màn hình.
+      title: 'Đảo Chính — game của nói dối',
+      body: '2–6 người, mỗi ván khoảng 10 phút. Mỗi người cầm 2 lá úp, đó là 2 mạng. Cốt lõi nằm ở chỗ này: bạn được phép TUYÊN BỐ mình có bất kỳ vai nào, kể cả khi không hề có — và ai cũng có quyền thách lại lời tuyên bố đó. Đoán sai thì mất một lá. Ai còn bài sau cùng thì thắng. Chín bước sau đây đi qua bịa, thách và chặn.',
+      view: van(),
+    },
+    {
       anchor: NEO.luoiNguoiChoi,
       title: 'Mục tiêu: còn lại sau cùng',
       body: 'Không tính điểm, không đếm xu. Ai còn bài trên bàn cuối cùng thì thắng. Một ván thường xong trong khoảng 10 phút.',

@@ -38,6 +38,11 @@ export function TourOverlay({ steps, buoc, onTruoc, onSau, onDong, canhBao }: Pr
     const doLai = () => {
       if (huy) return;
       setMan({ w: window.innerWidth, h: window.innerHeight });
+
+      // Bước GIỚI THIỆU (không khai `anchor`): cố ý không tô sáng gì cả — phủ mờ toàn màn,
+      // thẻ tự canh giữa. Đây là trạng thái hợp lệ, KHÔNG phải lỗi nên không cảnh báo.
+      if (!step.anchor) { setMuc(null); return; }
+
       const el = document.querySelector(`#tour-san-khau [data-tour="${step.anchor}"]`);
       if (!el) {
         console.warn(`[tour] Không tìm thấy điểm neo "${step.anchor}" — bỏ phần tô sáng.`);

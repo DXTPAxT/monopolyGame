@@ -71,6 +71,12 @@ export const skullTour: TourScript = {
   displayName: 'Sọ & Hoa Hồng',
   steps: [
     {
+      // Bước giới thiệu: không có `anchor` nên không khoét lỗ sáng, thẻ nằm giữa màn hình.
+      title: 'Sọ & Hoa Hồng — cân não bằng thẻ úp',
+      body: '2–6 người, ván ngắn. Mỗi người có 4 thẻ giống hệt nhau ở mặt sau: 3 Hoa Hồng và 1 Sọ. Cả bàn đặt thẻ úp xuống, rồi ai đó khai giá — nghĩa là dám cam kết "tôi lật được ngần này thẻ mà không dính Sọ nào". Khai xong phải tự lật, và phải lật chồng của CHÍNH MÌNH trước. Thắng hai lần khai giá là thắng ván. Sáu bước sau đây đi qua đặt thẻ, đấu giá và lật.',
+      view: van(),
+    },
+    {
       anchor: NEO.soLanThang,
       title: 'Thắng hai lần thầu là thắng ván',
       body: 'Hai chấm tròn này đếm số lần bạn khai lật và lật trót lọt. Đủ hai chấm là thắng cả ván — hoặc thắng luôn nếu mọi người khác đã hết thẻ.',

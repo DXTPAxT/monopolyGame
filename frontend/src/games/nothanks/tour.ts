@@ -45,6 +45,12 @@ export const noThanksTour: TourScript = {
   displayName: 'Không, Cảm Ơn!',
   steps: [
     {
+      // Bước giới thiệu: không có `anchor` nên không khoét lỗ sáng, thẻ nằm giữa màn hình.
+      title: 'Không, Cảm Ơn! — luật ba dòng',
+      body: '2–6 người, một ván chừng 10 phút. Bộ bài từ 3 đến 35, và mọi lá đều là điểm TRỪ — ai ít điểm nhất thì thắng. Đến lượt bạn chỉ có đúng hai lựa chọn: nhận lá đang nằm giữa bàn, hoặc trả một chip để đẩy nó sang người kế. Luật hết đúng ở đó. Năm bước sau đây chỉ cho bạn chỗ mà nó bắt đầu khó nghĩ.',
+      view: van(),
+    },
+    {
       anchor: NEO.laBai,
       title: 'Lá giữa bàn là điểm TRỪ',
       body: 'Bộ bài từ 3 đến 35. Lá nào vào tay bạn thì cộng đúng bằng đó điểm — mà điểm THẤP nhất mới thắng. Nói cách khác, ai cũng đang né lá này.',
