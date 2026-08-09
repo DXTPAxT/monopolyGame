@@ -11,10 +11,12 @@ import { ChatPanel } from './components/ChatPanel';
 import { AlertCircle, X, LogOut, Volume2, VolumeX } from 'lucide-react';
 import { isSoundMuted, setSoundMuted } from './utils/sound';
 import { HelpButton } from './components/HelpButton';
+import { MiniGameScreen } from './components/MiniGameScreen';
+import { DANH_SACH_GAME } from './components/lobby/GamePicker';
 import { getBoardTheme } from './data/boardThemes';
 import { useViewport } from './hooks/useViewport';
 import { BottomSheet } from './components/mobile/BottomSheet';
-import { MobileNavBar, type MobilePanel } from './components/mobile/MobileNavBar';
+import { MobileNavBar, TAB_MONOPOLY, type MobilePanel } from './components/mobile/MobileNavBar';
 
 export default function App() {
   const {
@@ -25,6 +27,9 @@ export default function App() {
     hostId,
     gameStarted,
     gameState,
+    gameId,
+    gameView,
+    sendAction,
     chats,
     errorMsg,
     createRoom,
@@ -91,6 +96,26 @@ export default function App() {
     });
   }, [gameState, isAnimDone]);
 
+  // Game không phải Cờ Tỷ Phú → dùng khung riêng.
+  if (gameStarted && gameId && gameId !== 'monopoly' && gameView) {
+    return (
+      <MiniGameScreen
+        gameId={gameId}
+        title={DANH_SACH_GAME.find((g) => g.id === gameId)?.displayName ?? gameId}
+        roomCode={roomCode}
+        view={gameView}
+        playerId={playerId}
+        isHost={playerId === hostId}
+        sendAction={sendAction}
+        restartGame={restartGame}
+        chats={chats}
+        sendChat={sendChat}
+        errorMsg={errorMsg}
+        clearError={clearError}
+      />
+    );
+  }
+
   if (gameState && gameState.phase === 'turn_order') {
     return (
       <TurnOrderScreen
@@ -141,7 +166,7 @@ export default function App() {
           />
           {/* Footer bản quyền chỉ hiển thị ở màn hình chờ */}
           <footer className="text-center py-4 text-[10px] text-slate-500 font-semibold uppercase tracking-widest mt-auto border-t border-slate-950/30 shrink-0">
-            Monopoly Multiplayer Web Game MVP &copy; 2026
+            Bàn Cờ Online — Multiplayer Web Game &copy; 2026
           </footer>
         </div>
       ) : (
@@ -252,7 +277,7 @@ export default function App() {
           {/* MOBILE: thanh tab đáy + drawer panel (tái dùng panel desktop) */}
           {isMobile && (
             <>
-              <MobileNavBar active={openPanel} onOpen={(p) => setOpenPanel((cur) => (cur === p ? null : p))} />
+              <MobileNavBar tabs={TAB_MONOPOLY} active={openPanel} onOpen={(p) => setOpenPanel((cur) => (cur === p ? null : p))} />
 
               <BottomSheet open={openPanel === 'players'} onClose={() => setOpenPanel(null)} title="Người chơi" heightMode="tall">
                 <PlayerList

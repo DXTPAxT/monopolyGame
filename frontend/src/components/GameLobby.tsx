@@ -3,6 +3,10 @@ import type { FormEvent } from 'react';
 import { Users, Key, Play, MessageSquare, Send, Copy, Check, Settings } from 'lucide-react';
 import type { Player, ChatMessage, RoomSettings } from '../types/game';
 import { TOKEN_SKINS, BOARD_SKINS, DICE_SKINS } from '../data/skins';
+import { GamePicker, duSoNguoiChoGame, DANH_SACH_GAME } from './lobby/GamePicker';
+import { TourModal } from './tour/TourModal';
+import { layTour, coTour } from '../games/tourRegistry';
+import { daXemTour } from './tour/daXem';
 
 interface GameLobbyProps {
   roomCode: string;
@@ -53,6 +57,7 @@ function Toggle({
 }
 
 const DEFAULT_SETTINGS: RoomSettings = {
+  gameId: 'monopoly',
   startingMoney: 2000,
   gameMode: 'classic',
   houseRules: { freeParkingJackpot: false, doubleGo: false, turnTimerSec: null, allowJailDoublesContinue: false, sellDeedOutright: false, airportMode: true },
@@ -81,6 +86,8 @@ export function GameLobby({
   const [copied, setCopied] = useState(false);
   const [customMoneyEnabled, setCustomMoneyEnabled] = useState(false);
   const [customMoneyInput, setCustomMoneyInput] = useState(2000);
+  const [moTour, setMoTour] = useState(false);
+  const gameIdHienTai = roomSettings?.gameId ?? 'monopoly';
 
   const isHost = playerId === hostId;
   const settings = roomSettings ?? DEFAULT_SETTINGS;
@@ -118,9 +125,22 @@ export function GameLobby({
         <div className="my-auto w-full max-w-md bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-3xl p-8 shadow-2xl">
           <div className="text-center mb-8">
             <h1 className="text-4xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-400 via-indigo-400 to-purple-500 bg-clip-text text-transparent uppercase animate-pulse">
-              Cờ Tỷ Phú Online
+              Bàn Cờ Online
             </h1>
-            <p className="text-slate-400 mt-2 text-sm font-medium">Phiên bản Web Multiplayer Realtime (MVP)</p>
+            <p className="text-slate-400 mt-2 text-sm font-medium">
+              Chơi cùng bạn bè qua mã phòng — chọn game sau khi vào phòng
+            </p>
+            {/* Nhắc trước có những game gì, để người mới biết đây không chỉ có Cờ Tỷ Phú. */}
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+              {DANH_SACH_GAME.map((g) => (
+                <span
+                  key={g.id}
+                  className="px-2.5 py-1 rounded-full bg-slate-950/70 border border-slate-800 text-[11px] font-semibold text-slate-300"
+                >
+                  <span aria-hidden="true">{g.emoji}</span> {g.displayName}
+                </span>
+              ))}
+            </div>
           </div>
 
           <div className="space-y-6">
@@ -267,8 +287,37 @@ export function GameLobby({
               </div>
             </div>
 
-            {/* Cấu hình phòng (chủ phòng) */}
-            {isHost && (
+            {/* Chọn game — mọi người đều thấy, chỉ chủ phòng bấm được */}
+            <div className="mb-5">
+              <GamePicker
+                gameId={roomSettings?.gameId ?? 'monopoly'}
+                playerCount={players.length}
+                isHost={isHost}
+                onChange={(id) => updateRoomSettings({ gameId: id })}
+              />
+            </div>
+
+            {/* Hướng dẫn chơi tương tác — chỉ hiện với game đã có kịch bản */}
+            {coTour(gameIdHienTai) && (
+              <div className="mb-5">
+                <button
+                  type="button"
+                  onClick={() => setMoTour(true)}
+                  className="w-full py-2.5 rounded-xl border border-cyan-500/30 bg-cyan-950/20 hover:bg-cyan-950/40 text-cyan-300 text-xs font-bold flex items-center justify-center gap-2 transition"
+                >
+                  📖 Xem hướng dẫn chơi {layTour(gameIdHienTai)!.displayName}
+                  {!daXemTour(gameIdHienTai) && (
+                    <span
+                      className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"
+                      title="Bạn chưa xem hướng dẫn game này"
+                    />
+                  )}
+                </button>
+              </div>
+            )}
+
+            {/* Cấu hình phòng (chủ phòng) — riêng của Cờ Tỷ Phú */}
+            {(roomSettings?.gameId ?? 'monopoly') === 'monopoly' && isHost && (
               <div className="mb-5">
                 <label className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
                   <Settings size={13} aria-hidden="true" /> Cấu hình (chủ phòng)
@@ -417,7 +466,7 @@ export function GameLobby({
           <div>
             {isHost ? (
               <button
-                disabled={players.length < 2}
+                disabled={!duSoNguoiChoGame(roomSettings?.gameId ?? 'monopoly', players.length)}
                 onClick={startGame}
                 className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold py-4 px-6 rounded-2xl transition-all shadow-xl hover:shadow-cyan-600/10 active:scale-[0.98] min-h-[48px]"
               >
@@ -429,11 +478,8 @@ export function GameLobby({
                 Đang đợi chủ phòng bắt đầu trận đấu...
               </div>
             )}
-            {players.length < 2 && isHost && (
-              <p className="text-xs text-amber-500 text-center mt-2 font-medium">
-                Cần tối thiểu 2 người chơi để bắt đầu game.
-              </p>
-            )}
+            {/* Cảnh báo thiếu/thừa người nay do <GamePicker> lo (nó biết min/max của
+                từng game), nên bỏ dòng cứng "tối thiểu 2 người" ở đây để khỏi trùng. */}
           </div>
         </div>
 
@@ -484,6 +530,10 @@ export function GameLobby({
         </div>
 
       </div>
+
+      {moTour && layTour(gameIdHienTai) && (
+        <TourModal script={layTour(gameIdHienTai)!} onDong={() => setMoTour(false)} />
+      )}
     </div>
   );
 }

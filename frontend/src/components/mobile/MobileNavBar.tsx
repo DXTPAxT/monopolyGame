@@ -1,27 +1,53 @@
-import { Users, Briefcase, MessageSquare } from 'lucide-react';
+import { Users, Briefcase, MessageSquare, Terminal } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
+/** Tab của Cờ Tỷ Phú. Giữ nguyên tên kiểu để `App.tsx` không phải đổi gì khác. */
 export type MobilePanel = 'players' | 'portfolio' | 'chat';
 
-export interface MobileNavBarProps {
-  active: MobilePanel | null;
-  onOpen: (p: MobilePanel) => void;
+/** Tab của các game mini (dùng trong `MiniGameScreen`). */
+export type MiniPanel = 'log' | 'chat';
+
+export interface TabMobile<T extends string = string> {
+  id: T;
+  label: string;
+  Icon: LucideIcon;
 }
 
-const TABS: { id: MobilePanel; label: string; Icon: typeof Users }[] = [
+/**
+ * Bảng tab của Cờ Tỷ Phú — đúng 3 tab như trước khi tổng quát hoá.
+ * Nút "Thoát ra Sảnh" CỐ Ý không có tab riêng; nó nằm trong tấm trượt "Người chơi".
+ */
+export const TAB_MONOPOLY: readonly TabMobile<MobilePanel>[] = [
   { id: 'players', label: 'Người chơi', Icon: Users },
   { id: 'portfolio', label: 'Tài sản', Icon: Briefcase },
   { id: 'chat', label: 'Chat', Icon: MessageSquare },
 ];
 
-/** Thanh tab dính đáy, chỉ hiện trên mobile (md:hidden). Mở drawer panel tương ứng. */
-export function MobileNavBar({ active, onOpen }: MobileNavBarProps) {
+/**
+ * Bảng tab của game mini. Chỉ 2 tab vì các game mini không có khái niệm "tài sản",
+ * và danh sách người chơi đã nằm sẵn trong màn hình từng game.
+ * Nút "Thoát ra Sảnh" nằm trong tấm trượt "Nhật ký" — cùng cách Cờ Tỷ Phú đang làm.
+ */
+export const TAB_MINI: readonly TabMobile<MiniPanel>[] = [
+  { id: 'log', label: 'Nhật ký', Icon: Terminal },
+  { id: 'chat', label: 'Chat', Icon: MessageSquare },
+];
+
+export interface MobileNavBarProps<T extends string> {
+  tabs: readonly TabMobile<T>[];
+  active: T | null;
+  onOpen: (id: T) => void;
+}
+
+/** Thanh tab dính đáy, chỉ hiện trên mobile (`md:hidden`). Mở tấm trượt tương ứng. */
+export function MobileNavBar<T extends string>({ tabs, active, onOpen }: MobileNavBarProps<T>) {
   return (
     <nav
       className="md:hidden fixed inset-x-0 bottom-0 z-50 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 flex items-stretch"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       aria-label="Điều hướng bảng phụ"
     >
-      {TABS.map(({ id, label, Icon }) => {
+      {tabs.map(({ id, label, Icon }) => {
         const on = active === id;
         return (
           <button

@@ -3,6 +3,8 @@
 // docs/specs/2026-06-22-upgrade-design.md §3
 // ============================================================
 
+import type { GameId, BaseGameState } from '../platform/types';
+
 export type GroupId =
   | 'brown'
   | 'light_blue'
@@ -115,6 +117,7 @@ export interface HouseRules {
   airportMode: boolean;              // true = ô 20 thành sân bay thay Bãi Đỗ Xe
 }
 export interface RoomSettings {
+  gameId: GameId;     // MỚI — game đang chọn cho phòng
   startingMoney: number;
   gameMode: GameMode;
   houseRules: HouseRules;
@@ -123,6 +126,7 @@ export interface RoomSettings {
 }
 
 export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
+  gameId: 'monopoly',
   startingMoney: 2000,
   gameMode: 'classic',
   houseRules: {
@@ -193,7 +197,7 @@ export interface TurnOrderState {
   finalOrder: string[] | null; // null = chưa chốt
 }
 
-export interface GameState {
+export interface GameState extends BaseGameState {
   roomCode: string;
   players: Player[];
   tiles: TileState[];
@@ -235,7 +239,7 @@ export interface Room {
   players: Player[];
   hostId: string;
   gameStarted: boolean;
-  gameState: GameState | null;
+  gameState: BaseGameState | null;   // trước là: GameState | null
   settings: RoomSettings;
 }
 
