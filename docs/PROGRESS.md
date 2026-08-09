@@ -21,7 +21,7 @@ Trong đó [X] là mục bạn muốn làm tiếp (xem "VIỆC TIẾP THEO" bên
 - UI: **tái thiết kế lớn**; **Hybrid 3D** (xúc xắc/quân/nhà 3D, bàn 2.5D, HUD là DOM).
 - Cosmetic: token skins (8 quân), board/dice skins, nhà có icon bậc.
 - House-rule toggles: game mode (classic/fast/chaos), Free Parking jackpot, Double GO, turn timer.
-- GO về chuẩn $200 (Double GO là toggle). Khởi điểm $1500. **Kho 64 nhà/24 KS** (nới từ 32/12 ngày 2026-07-31).
+- GO: đi qua nhận **$300**, đáp đúng ô GO nhận **$600** (`GO_SALARY = 300` ở `board.ts:15`). Double GO là toggle. Khởi điểm $1500. **Kho 64 nhà/24 KS** (nới từ 32/12 ngày 2026-07-31).
 - **Thứ tự lượt xác định bằng xúc xắc đầu ván** (pha `turn_order`). **Ô 20 là Sân Bay** theo mặc định (`airportMode`).
 - Quy trình: **TDD cho engine**; subagent làm module độc lập, mình review + chạy test (cổng chất lượng); phần tích hợp tự làm + chạy thử.
 
@@ -479,3 +479,42 @@ chiếm sẵn 17%, nên trần vật lý chỉ `(640−56−52)/640 = 83%`. Tiê
 
 **Còn tồn đọng:** chưa kiểm trên máy thật (cảm giác chạm, tai thỏ thật); chưa làm landscape;
 thẩm mỹ tổng thể chưa đối chiếu giữa 6 game.
+
+## SỬA SAU REVIEW (2026-08-10, Pháo Hoa — ghi chú tay đối phương)
+
+**Phát hiện qua ảnh chụp màn hình người dùng gửi, không phải qua đọc code.** Tay đối phương chỉ
+hiện ký hiệu đếm `✓✓`/`✓`/`·` dưới mỗi lá đã ngửa mặt — mất hẳn phần "biết CÁI GÌ cụ thể" mà
+`ghiChu` (cùng dữ liệu, công khai) đã có sẵn. Cùng lớp lỗi với mục #2 của đợt review trước
+(2026-08-09), nhưng lần đó chỉ sửa tay MÌNH (`LaUp`), tay đối phương chưa từng được đụng tới.
+
+- Tách `moTaGhiChu()` (câu mô tả cho trình đọc màn hình) và `PhanLoaiTru` (hàng chấm/chữ số bị
+  loại trừ) ra khỏi `LaUp` thành hàm/component dùng chung — tránh viết lại hai lần cùng một luật
+  hiển thị cho cùng một kiểu dữ liệu.
+- `GhiChuNho` (mới): dưới mỗi lá đối phương, hiện phần đã biết chắc bằng **chấm màu + dấu ✓**
+  (không dùng tên màu bằng chữ — "Xanh dương" tại khung rộng 44px bị xuống dòng, đo bằng
+  Playwright zoom 3x mới thấy) và phần loại trừ bằng chấm mờ + dấu ✗ (giữ nguyên từ `LaUp`).
+- **Đã đo lại bố cục**, không chỉ tin `tsc`/test: 16/16 tổ hợp (2–5 người × 720/800px desktop)
+  số đo giống hệt bản gốc (nút hành động vẫn nằm trong khung, không cuộn dọc/ngang). Mobile
+  390×844 tăng đúng 10px vùng cuộn vốn đã có sẵn theo thiết kế (ghim đáy chỉ áp từ `md:`).
+- FE `tsc -b` sạch, **97 test xanh**, `vite build` exit 0. Backend không đụng.
+
+## ĐÃ XONG THÊM (2026-08-10, hướng dẫn đầy đủ cho 6 game)
+
+Spec: `docs/superpowers/specs/2026-08-10-huong-dan-day-du-design.md`
+Plan: `docs/superpowers/plans/2026-08-10-huong-dan-day-du.md`
+
+- **5 game mini**: mỗi tour thêm một bước "Thành phần" ở vị trí thứ 2 — nói rõ bộ bài/quân gồm
+  gì VÀ vì sao con số đó đổi cách chơi (Pháo Hoa chỉ một lá 5 mỗi màu; Không Cảm Ơn bỏ 9 lá nên
+  lá liền kề có thể không tồn tại; Đảo Chính mỗi vai ba bản nên hai người cùng nhận một vai vẫn
+  có thể đều thật; Cờ Gánh ăn một quân là chênh hai).
+- **🐛 Cờ Tỷ Phú: hộp trợ giúp đang DẠY SAI LUẬT** — chữ tĩnh viết trước đợt "Đổi luật"
+  2026-06-23 và chưa ai cập nhật. Bốn chỗ sai: đấu giá (đã gỡ bỏ hoàn toàn), nút Giao dịch
+  (không tồn tại), "trọn nhóm màu mới được xây" và "phải xây đều" (cả hai đều không còn là luật).
+  Thiếu hẳn: thắng nhanh, xếp thứ tự lượt, ô Sân Bay, đồng hồ 30 giây. Đã viết lại toàn bộ.
+- ⚠️ **Đính chính PROGRESS.md**: dòng "GO về chuẩn $200" trong mục "Quyết định đã chốt" là SAI.
+  Engine thật là `GO_SALARY = 300` (`board.ts:15`) và $600 khi đáp đúng (`movement.ts:27`).
+  Hộp trợ giúp vốn đã ghi đúng — suýt bị sửa hỏng theo tài liệu.
+  > Bài học: khi tài liệu và mã nguồn lệch nhau, **mã nguồn đúng**. Đợt này phát sinh vì đã có
+  > người tin điều ngược lại.
+- Frontend `tsc -b` sạch, **97 test xanh**, `vite build` exit 0. Backend không đụng, **879 test xanh**.
+
