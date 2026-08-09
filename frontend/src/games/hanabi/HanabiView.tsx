@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { GameViewProps } from '../registry';
 import {
-  docGhiChu, viTriKhop, LOP_MAU, MOI_MAU, NEO, SO_TRONG_BO, TEN_MAU,
+  docGhiChu, viTriKhop, LOP_MAU, MOI_MAU, NEO, SO_TRONG_BO, TEN_MAU, XU_TOI_DA,
 } from './types';
 import type { GhiChu, HanabiViewState, La, MauLa, NguoiChoiView } from './types';
 
@@ -24,7 +24,20 @@ function LaUp({ ghiChu, chon, onClick }: {
   ghiChu: GhiChu; chon: boolean; onClick: () => void;
 }) {
   const { mau, so } = docGhiChu(ghiChu);
-  const nhan = `${mau ? TEN_MAU[mau] : 'chưa biết màu'}, ${so ? `số ${so}` : 'chưa biết số'}`;
+
+  // Câu mô tả cho trình đọc màn hình — phải nói rõ CẢ phần loại trừ, không chỉ phần đã biết chắc.
+  const tenMauLoai = ghiChu.mauLoai.map((m) => TEN_MAU[m]);
+  const phanMau = mau
+    ? TEN_MAU[mau]
+    : tenMauLoai.length > 0
+      ? `chưa biết màu, không phải ${tenMauLoai.join(', ')}`
+      : 'chưa biết màu';
+  const phanSo = so
+    ? `số ${so}`
+    : ghiChu.soLoai.length > 0
+      ? `không phải số ${ghiChu.soLoai.join(', ')}`
+      : 'chưa biết số';
+  const nhan = `${phanMau}; ${phanSo}`;
 
   return (
     <button
@@ -40,10 +53,19 @@ function LaUp({ ghiChu, chon, onClick }: {
       <span className="text-[9px] leading-tight text-white/80 px-0.5 text-center">
         {mau ? TEN_MAU[mau] : '?'}
       </span>
-      {/* Dấu phủ định — phần "nhớ hộ". Chỉ hiện khi chưa biết chắc. */}
+      {/* Dấu phủ định — phần "nhớ hộ". Chỉ hiện khi chưa biết chắc.
+          Mỗi chấm = một màu đã bị loại, tô ĐÚNG màu đó, làm mờ để phân biệt với thông tin đã chắc. */}
       {!mau && ghiChu.mauLoai.length > 0 && (
-        <span className="text-[8px] text-white/60">
-          ✗{ghiChu.mauLoai.length} màu
+        <span className="flex items-center gap-0.5 flex-wrap justify-center max-w-full" aria-hidden="true">
+          {/* Dấu ✗ là bắt buộc: thiếu nó thì một chấm đỏ nằm cạnh những lá tô đỏ
+              (nghĩa là "LÀ đỏ") rất dễ bị đọc ngược thành "là màu này". */}
+          <span className="text-[8px] text-white/70 leading-none">✗</span>
+          {ghiChu.mauLoai.map((m) => (
+            <span
+              key={m}
+              className={`w-2 h-2 rounded-full opacity-70 ring-1 ring-white/30 ${LOP_MAU[m]}`}
+            />
+          ))}
         </span>
       )}
       {!so && ghiChu.soLoai.length > 0 && (
@@ -137,11 +159,11 @@ export function HanabiView({ view, playerId, isHost, sendAction, restartGame }: 
 
   // ---- Màn chơi ----
   return (
-    <div className="flex flex-col gap-4 h-full">
+    <div className="flex flex-col gap-3 h-full min-h-0">
       {/* Bảng điều khiển: xu, cầu chì, số lá còn lại */}
       <div
         data-tour={NEO.bangDieuKhien}
-        className="flex items-center justify-between flex-wrap gap-3 px-4 py-3 rounded-2xl bg-slate-900/60 border border-slate-800"
+        className="shrink-0 flex items-center justify-between flex-wrap gap-3 px-4 py-3 rounded-2xl bg-slate-900/60 border border-slate-800"
       >
         <div className="flex items-center gap-2" aria-label={`${s.xuManhMoi} xu manh mối`}>
           <span aria-hidden="true">🎆</span>
@@ -171,7 +193,7 @@ export function HanabiView({ view, playerId, isHost, sendAction, restartGame }: 
       </div>
 
       {/* Dây pháo hoa + bãi thải */}
-      <div data-tour={NEO.phaoHoa} className="flex flex-wrap items-start gap-6">
+      <div data-tour={NEO.phaoHoa} className="shrink-0 flex flex-wrap items-start gap-6">
         <div>
           <p className="text-[10px] uppercase tracking-widest text-slate-500 mb-2">Dây pháo hoa</p>
           <div className="flex gap-2">
@@ -208,8 +230,9 @@ export function HanabiView({ view, playerId, isHost, sendAction, restartGame }: 
         </div>
       </div>
 
-      {/* Tay của người khác — BẠN THẤY RÕ */}
-      <div data-tour={NEO.tayDoiPhuong} className="flex flex-col gap-3">
+      {/* Tay của người khác — BẠN THẤY RÕ. Vùng này tự cuộn khi không đủ chỗ,
+          để tay của MÌNH và nút hành động luôn ghim ở dưới, không bị đẩy ra ngoài màn hình. */}
+      <div data-tour={NEO.tayDoiPhuong} className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3">
         {nguoiKhac.map((p) => {
           const laNguoiNhan = nguoiNhan?.id === p.id;
           return (
@@ -261,7 +284,7 @@ export function HanabiView({ view, playerId, isHost, sendAction, restartGame }: 
       {denLuot && (
         <div
           data-tour={NEO.boManhMoi}
-          className="p-3 rounded-2xl border border-slate-800 bg-slate-900/40"
+          className="shrink-0 p-3 rounded-2xl border border-slate-800 bg-slate-900/40"
         >
           {!nguoiNhan ? (
             <p className="text-[11px] text-slate-500">Chọn một người ở trên để mách.</p>
@@ -337,10 +360,8 @@ export function HanabiView({ view, playerId, isHost, sendAction, restartGame }: 
         </div>
       )}
 
-      <div className="flex-1" />
-
-      {/* Tay của MÌNH — úp, chỉ thấy manh mối */}
-      <div data-tour={NEO.tayMinh} className="p-3 rounded-2xl border border-slate-800 bg-slate-900/60">
+      {/* Tay của MÌNH — úp, chỉ thấy manh mối. Ghim ở dưới, luôn nhìn thấy. */}
+      <div data-tour={NEO.tayMinh} className="shrink-0 p-3 rounded-2xl border border-slate-800 bg-slate-900/60">
         <p className="text-[10px] uppercase tracking-widest text-slate-500 mb-2">
           Bài của bạn — úp, bạn không thấy mặt lá
         </p>
@@ -366,11 +387,11 @@ export function HanabiView({ view, playerId, isHost, sendAction, restartGame }: 
           </button>
           <button
             type="button"
-            disabled={!denLuot || laChon === null || s.xuManhMoi >= 8}
+            disabled={!denLuot || laChon === null || s.xuManhMoi >= XU_TOI_DA}
             onClick={() => guiLa('bo')}
             className="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold disabled:opacity-30 disabled:cursor-not-allowed"
           >
-            {s.xuManhMoi >= 8 ? 'Đủ 8 xu — không bỏ được' : 'Bỏ lá này (+1 xu)'}
+            {s.xuManhMoi >= XU_TOI_DA ? `Đủ ${XU_TOI_DA} xu — không bỏ được` : 'Bỏ lá này (+1 xu)'}
           </button>
 
           {!denLuot && (

@@ -382,3 +382,55 @@ Backend **879 test xanh (53 file)**, `tsc` sạch, boot OK. Frontend `tsc -b` s�
 
 
 
+
+## SỬA SAU REVIEW (2026-08-09, Pháo Hoa)
+
+**Engine sạch, và ba luật sắt đều giữ được.** Đã khẳng định ở quy mô lớn bằng một đợt kiểm tạm
+(không giữ lại trong repo): **500 ván** đầy-đến-cuối, hơn 1000 dòng log "rút" — không dòng nào
+sai mẫu, không dòng nào nêu tên lá. Thêm **200 ván** soi `viewFor` của MỌI người ở MỌI bước —
+không lần nào lộ bài của chính người xem, không lần nào lọt trường `bo`.
+
+**Lưới an toàn 4 bảng đăng ký đã được kiểm chứng thật**, không phải tin lời: tạm thêm một
+`GameId` giả vào union frontend → `tsc` đỏ đúng ở cả ba chỗ (`GamePicker`, `registry.tsx`,
+`tourRegistry.ts`), rồi gỡ ra. Đây là thứ game thứ 5 thiếu.
+
+**Hai lỗi thật, cả hai là lỗi THIẾT KẾ trong plan — bài học #7 đúng thêm một lần nữa.**
+
+1. **🐛 Bố cục vỡ từ 3 người trở lên: tay bài và nút hành động của mình bị đẩy ra ngoài màn hình.**
+   Đo bằng Playwright, đơn vị là số pixel khối nút nằm THẤP HƠN đáy khung `main`:
+
+   | Số người | 900px | 800px | 768px | 720px |
+   |---|---|---|---|---|
+   | 2 | ổn | ổn | ổn | phải cuộn |
+   | 3 | ổn | −6 (sát mép) | — | **+74** |
+   | 4 | **+36** | **+136** | — | — |
+   | 5 | **+179** | **+279** | — | — |
+
+   Ở 5 người / 800px người chơi **chỉ thấy tay bốn đối thủ** — tay mình, khối cho manh mối và
+   cả hai nút đều nằm ngoài màn. Phải cuộn mỗi lượt mới chơi được.
+   > Gốc lỗi nằm ở plan: tôi viết `h-full` + một `<div className="flex-1" />` làm khoảng đệm,
+   > giả định nội dung LUÔN vừa một màn. Mỗi người chơi thêm khoảng 145px thì giả định đó sai.
+   → Nay bảng điều khiển + dây pháo hoa `shrink-0` ở trên, tay mình + nút hành động `shrink-0`
+   ghim dưới, **vùng tay đối phương tự cuộn** (`flex-1 min-h-0 overflow-y-auto`). `min-h-0` ở cả
+   container gốc lẫn vùng cuộn là bắt buộc — thiếu nó thì flex item không co và lỗi còn nguyên.
+   Đo lại: **8/8 tổ hợp (2–5 người × 720/800px) đều đạt**, và số đo giống hệt nhau bất kể mấy
+   người — đúng dấu hiệu của bố cục ghim đáy.
+
+2. **🐛 Tính năng "ghi cả manh mối phủ định" bị giao một nửa.**
+   `LaUp` hiện `✗1 màu` / `✗3 màu` — tức **số lượng** màu bị loại chứ không phải **màu nào**.
+   Dữ liệu có đủ trong `ghiChu.mauLoai`, chỉ là giao diện vứt đi. Người chơi vẫn phải tự nhớ
+   màu nào đã bị loại — đúng cái gánh nặng trí nhớ mà cả tính năng này sinh ra để xoá bỏ. Phần
+   SỐ thì hiện đúng (`✗123`), nên còn không nhất quán giữa hai loại.
+   → Nay hiện một hàng chấm tròn tô đúng màu bị loại. **Dấu `✗` đứng trước là bắt buộc**: thiếu
+   nó thì một chấm đỏ nằm ngay cạnh những lá tô đỏ (nghĩa là "LÀ đỏ") rất dễ bị đọc ngược.
+   `aria-label` cũng đọc được phần loại trừ thành lời.
+
+3. Gỡ số `8` gõ cứng trong view, dùng `XU_TOI_DA` xuất từ `games/hanabi/types.ts` — cùng loại
+   trôi dạt danh sách gương của bài học #10.
+
+⚠️ **Một điểm về báo cáo của agent:** mục "Playwright E2E" ở trên ghi *"màn 720px không cuộn
+dọc/ngang"* — **điều đó không đúng**. Đo lại thì đúng mục ấy hỏng ở 3 người trở lên. Bài học:
+báo cáo tự động của agent về phần HÌNH ẢNH phải được đo lại, không nhận suông.
+
+**Còn tồn đọng:** chưa chơi thử tay một ván trọn vẹn với người thật; chưa kiểm trên điện thoại
+thật; thẩm mỹ tổng thể so với 5 game kia chưa đối chiếu.

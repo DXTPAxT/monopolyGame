@@ -21,6 +21,9 @@ export const LOP_MAU: Record<MauLa, string> = {
 
 export const SO_TRONG_BO: readonly number[] = [1, 2, 3, 4, 5];
 
+/** Số xu manh mối tối đa — GƯƠNG của hằng `XU_TOI_DA` bên backend. */
+export const XU_TOI_DA = 8;
+
 export interface La {
   id: number;
   mau: MauLa;
