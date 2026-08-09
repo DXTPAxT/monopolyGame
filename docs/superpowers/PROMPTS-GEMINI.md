@@ -37,10 +37,21 @@
 | **19** | **Hướng dẫn chơi — Đảo Chính + nối vào sảnh** | ⇡ Task 2 | ✅ **Xem được** |
 | **20** | **Hướng dẫn chơi — Sọ & Hoa Hồng** | ⇡ Task 3 | ✅ |
 | **21** | **Hướng dẫn chơi — Không Cảm Ơn! + chốt sổ** | ⇡ Task 4 | ✅ |
+| **22** | **Cờ Gánh — hàm thuần: bàn, gánh, vây, gợi ý nước đi** | `plans/2026-08-09-game-coganh.md` Task 1, 2 | Chưa |
+| **23** | **Cờ Gánh — engine + module + test bất biến** | ⇡ Task 3, 4, 5 | Chưa |
+| **24** | **Cờ Gánh — giao diện bàn cờ** ⚠️ | ⇡ Task 6, 7, 8 | ✅ **Chơi được** |
+| **25** | **Cờ Gánh — hướng dẫn chơi + hồi quy** | ⇡ Task 9, 10 | ✅ |
 
-> Phiên 1–12 đã xong (334 test xanh). Làm game thứ tư thì bắt đầu thẳng từ **phiên 13**.
+> Phiên 1–21 đã xong (backend 705 test xanh, frontend 81). Làm game thứ năm thì bắt đầu
+> thẳng từ **phiên 22**.
+>
 > ⚠️ **Phiên 14 là phiên dễ sai nhất của đợt Coup** — nó dựng toàn bộ luồng thách/chặn.
 > Sai ở đó thì 15, 16, 17 đều xây trên nền lệch. Kiểm kỹ trước khi cho đi tiếp.
+>
+> ⚠️ **Phiên 24 là phiên dễ sai nhất của đợt Cờ Gánh** — nhưng vì lý do khác hẳn. Luật đã
+> xong và đã được test vét kỹ ở phiên 22–23; phiên 24 nguy hiểm vì nó là **tầng duy nhất
+> không có test tự động nào che** (frontend chạy `environment: 'node'`, không render được
+> component). Đừng cho đi tiếp phiên 25 khi chưa tự tay chơi thử một ván.
 
 ---
 
@@ -854,6 +865,198 @@ KHI XONG, BÁO CÁO:
 
 ---
 
+## Phiên 22 — Cờ Gánh: hàm thuần
+
+```
+Bạn đang làm trong dự án nền tảng game bàn cờ online (Node + TypeScript + Socket.IO backend, React + Vite frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: nền tảng đã có 4 game chạy được (Cờ Tỷ Phú, Không Cảm Ơn!, Sọ & Hoa Hồng, Đảo Chính). Đây là phiên đầu của game thứ năm — Cờ Gánh, cờ dân gian Việt Nam, 2 người, bàn 5×5. Phiên này CHỈ tạo file mới, không đụng vào bất cứ file nào đang chạy.
+
+NHIỆM VỤ: thực hiện **Task 1 và Task 2** trong `docs/superpowers/plans/2026-08-09-game-coganh.md`.
+
+CÁCH LÀM:
+1. Đọc "Global Constraints" trong plan.
+2. Đọc mục §2 (luật chơi) trong `docs/superpowers/specs/2026-08-09-game-coganh-design.md` — nhất là §2.4 gánh, §2.5 vây, §2.8 vì sao không bí nước.
+3. Đọc `backend/src/platform/games/nothanks/rules.ts` để thấy khuôn mẫu hàm thuần.
+4. Làm ĐÚNG từng bước theo thứ tự: viết test → chạy cho ĐỎ → viết code → chạy cho XANH → commit. Plan đã viết sẵn toàn bộ code lẫn test.
+
+BA CHỖ DỄ SAI NHẤT — đọc kỹ trước khi gõ:
+
+1. **56 và 26 là hai con số KHÁC NHAU, đừng lẫn.** Bàn có 56 CẠNH (tổng bậc của bảng KE là 112) nhưng chỉ 26 NÉT VẼ trên giao diện — vì một nét ngang chạy suốt bàn bằng 4 cạnh. Test ở phiên này khẳng định 112. Con số 26 là của phiên 24, đừng dùng ở đây.
+
+2. **Gánh KHÔNG dây chuyền.** Quân vừa đổi màu không tiếp tục gánh quân khác. Phải tính đồng thời từ một ảnh chụp bàn, không được lặp cho tới khi ổn định. Có test riêng cho ca này.
+
+3. **Vây CHỈ xét nhóm của ĐỐI PHƯƠNG, tuyệt đối không xét nhóm của người vừa đi.** Nghe có vẻ thiếu đối xứng nhưng đó là chủ ý: nhờ vậy mà khi tới lượt ai thì mọi nhóm quân của người đó chắc chắn còn đường thở, tức là "bí nước" không thể xảy ra. Thêm phần xét nhóm mình vào là phá vỡ tính chất đó và tạo ra luật tự sát không có trong cờ dân gian.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- KHÔNG sửa bất cứ file nào đang có. Phiên này chỉ TẠO 3 file mới: `backend/src/platform/games/coganh/types.ts`, `.../rules.ts`, `backend/test/coganh.rules.test.ts`.
+- KHÔNG đụng vào `platform/types.ts` hay `platform/registry.ts` — việc đăng ký là của phiên 23.
+- KHÔNG gọi `Math.random()` trong `rules.ts`.
+- KHÔNG thêm thư viện npm. Tên biến và comment bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd backend; npm test` — ghi lại số test xanh (phải là 705).
+
+KHI XONG, BÁO CÁO:
+- Số test trước/sau (phải TĂNG, không được giảm).
+- Kết quả `cd backend; npx tsc --noEmit`.
+- Dán output của `cd backend; npx vitest run test/coganh.rules.test.ts`.
+- Xác nhận `git status` sạch và bạn đã commit ĐỦ 2 lần (một cho Task 1, một cho Task 2).
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 23 — Cờ Gánh: engine + module + test bất biến
+
+```
+Bạn đang làm trong dự án nền tảng game bàn cờ online (Node + TypeScript + Socket.IO backend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: phiên trước đã viết xong toàn bộ hàm thuần của Cờ Gánh trong `backend/src/platform/games/coganh/rules.ts`. Phiên này dựng máy trạng thái, adapter cho nền tảng, và bộ test bất biến.
+
+NHIỆM VỤ: thực hiện **Task 3, Task 4 và Task 5** trong `docs/superpowers/plans/2026-08-09-game-coganh.md`.
+
+CÁCH LÀM:
+1. Đọc "Global Constraints" trong plan.
+2. Đọc `backend/src/platform/games/coganh/rules.ts` (bạn hoặc phiên trước vừa viết) và `backend/src/platform/games/nothanks/module.ts` để thấy khuôn mẫu adapter.
+3. Đọc §2.6, §2.9, §5, §6, §7 trong `docs/superpowers/specs/2026-08-09-game-coganh-design.md`.
+4. Làm ĐÚNG từng bước, commit sau mỗi task (3 commit).
+
+BỐN CHỖ DỄ SAI NHẤT:
+
+1. **Guard 1 và guard 3 trả về chuỗi lỗi RỖNG, không phải câu tiếng Việt.** `{ ok: false, error: '' }` là cơ chế TỪ CHỐI IM LẶNG sẵn có của `index.ts`. Hai ca đó ("ván đã kết thúc" và "chưa tới lượt") là hệ quả độ trễ mạng — người chơi bấm hai lần hoặc bấm đúng lúc đồng hồ vừa hết — nên bắn toast đỏ vào mặt họ là oan. Guard 4 đến 7 thì ngược lại, PHẢI có câu lỗi rõ ràng. Đừng "sửa cho nhất quán".
+
+2. **Thứ tự kiểm ở bước 5 của `diChuyen` phải đúng a → b → c:** lặp thế 3 lần → chạm 200 nước → hết nước đi. Đảo thứ tự thì cùng một ván ra hai kết cục khác nhau.
+
+3. **`viewFor` BẮT BUỘC loại bỏ `lichSuThe`.** Trường đó phình tới ~200 mục, khoảng 6 KB gửi lại sau MỖI nước đi. Đây đúng là loại lỗi payload mà dự án đã phải tốn một đợt tối ưu để sửa. Có test khẳng định chuỗi JSON của view không chứa `lichSuThe`.
+
+4. **`onPlayerLeave` KHÔNG được ghi đè `ketThuc` đã có.** Khi người đang tới lượt rớt mạng, đồng hồ nước đi (60s) và ân hạn reconnect (60s) khởi động cùng lúc và đua nhau. Hai nhánh cùng kết cục nên vô hại — nhưng chỉ khi nhánh chậm hơn không dựng lại kết quả trên ván đã xong. Có test riêng tên "KHÔNG ghi đè kết quả đã có".
+
+VỀ VIỆC ĐĂNG KÝ: chỉ được thêm ĐÚNG 1 giá trị vào union `GameId` trong `backend/src/platform/types.ts`, và ĐÚNG 2 dòng vào `backend/src/platform/registry.ts` (một import, một mục). Không sửa gì khác trong hai file đó.
+
+VỀ TEST BẤT BIẾN (Task 5): file này THAY THẾ cho phép quét chống treo ván của Sọ & Hoa Hồng và Đảo Chính. Nếu bất biến số 2 ("người tới lượt luôn có ít nhất một nước đi") ĐỎ thì DỪNG LẠI NGAY, đừng sửa test — nó có nghĩa là thứ tự bước 2–3 trong `apDungNuoc` sai. Báo cho tôi.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- KHÔNG sửa `backend/src/index.ts`, `backend/src/game/gameManager.ts`, hay file của 4 game cũ.
+- KHÔNG sửa `rules.ts` và `types.ts` của Cờ Gánh trừ khi plan bảo thế.
+- KHÔNG sửa test cho nó xanh. Test là cổng chất lượng, không phải thứ để chiều.
+- KHÔNG thêm thư viện npm. Comment bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd backend; npm test` — ghi lại số test xanh.
+
+KHI XONG, BÁO CÁO:
+- Số test trước/sau.
+- Kết quả `cd backend; npx tsc --noEmit`.
+- Dán output của `cd backend; npx vitest run test/coganh.batBien.test.ts` kèm THỜI GIAN chạy (phải dưới 5 giây).
+- Chạy `cd backend; Select-String -Pattern "coganh" -Path src\platform\registry.ts` và dán kết quả — phải đúng 2 dòng.
+- Xác nhận `git status` sạch và đã commit ĐỦ 3 lần.
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 24 — Cờ Gánh: giao diện bàn cờ ⚠️
+
+```
+Bạn đang làm trong dự án nền tảng game bàn cờ online (React 19 + Vite + TailwindCSS 3 frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: toàn bộ luật Cờ Gánh đã xong và đã có test vét kỹ ở backend. Phiên này dựng giao diện. ĐÂY LÀ PHIÊN NGUY HIỂM NHẤT CỦA CẢ ĐỢT — không phải vì khó, mà vì frontend chạy `environment: 'node'` và dự án không có testing-library, nên KHÔNG có test tự động nào che tầng này. Mọi lỗi ở đây chỉ lộ ra khi có người mở trình duyệt.
+
+NHIỆM VỤ: thực hiện **Task 6, Task 7 và Task 8** trong `docs/superpowers/plans/2026-08-09-game-coganh.md`.
+
+CÁCH LÀM:
+1. Đọc "Global Constraints" trong plan.
+2. Đọc §9 trong `docs/superpowers/specs/2026-08-09-game-coganh-design.md`.
+3. Đọc `frontend/src/games/nothanks/NoThanksView.tsx` để thấy khuôn mẫu một màn hình game.
+4. Làm ĐÚNG từng bước, commit sau mỗi task (3 commit).
+
+CHỖ DỄ SAI NHẤT — CÁI NÀY QUAN TRỌNG HƠN CẢ:
+
+**`moPhongChon` phải dùng làm GIÁ TRỊ DỰ PHÒNG, tuyệt đối KHÔNG phải giá trị khởi tạo của `useState`.**
+
+```
+const [chonTay, setChonTay] = useState<number | null>(null);
+const dangChon = chonTay ?? s.moPhongChon ?? null;          // ĐÚNG
+
+const [dangChon] = useState(s.moPhongChon ?? null);          // SAI
+```
+
+Lý do: `TourModal.tsx` render component game ở cùng một vị trí trong cây React qua mọi bước hướng dẫn và KHÔNG có `key`, nên React giữ nguyên instance — mà `useState(x)` chỉ đọc `x` ở lần mount đầu tiên. Viết kiểu sai thì bước 2 của hướng dẫn ra một bàn cờ trống trơn, và lỗi này ẩn hiện thất thường (mở thẳng bước 2 thì lại chạy) nên rất khó lần ra.
+
+BA CHỖ DỄ SAI TIẾP THEO:
+
+1. **26 nét vẽ, không phải 56.** Backend có 56 cạnh đồ thị; frontend vẽ 26 nét (5 ngang + 5 dọc + 16 chéo, mỗi ô vuông nhỏ đúng một đường chéo, xen kẽ). Test ở phiên này khẳng định 26.
+
+2. **Chạm giữ 400ms không được nuốt mất cú chạm thường.** Chạm nhanh phải đi được nước cờ; chỉ khi giữ đủ 400ms mới hiện xem trước và chặn đúng MỘT cú click ngay sau đó. Plan đã viết sẵn cơ chế `chanClickRef`.
+
+3. **Frontend có bản sao hình học đường kẻ, và đó là CHỦ Ý.** Nó chỉ dùng để VẼ; mọi quyết định về luật đến từ `goiY` server gửi xuống. Đừng tự viết lại logic tính nước đi ở frontend — làm thế là tạo ra bản luật thứ hai, đúng thứ thiết kế này cố tránh.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- KHÔNG sửa gì trong `backend/`. Con số test backend phải giữ nguyên.
+- KHÔNG sửa `frontend/src/components/tour/TourModal.tsx` để thêm `key` — đó cũng chữa được lỗi trên, nhưng file đó là hạ tầng chung của 3 tour đang chạy, không có test nào che.
+- KHÔNG sửa `MiniGameScreen.tsx`, `GameLobby.tsx`, hay file của 4 game cũ.
+- Với `frontend/src/games/registry.tsx`: CHỈ thêm 1 dòng import và 1 dòng trong `GAME_VIEWS`.
+- KHÔNG thêm thư viện npm (kể cả thư viện vẽ bàn cờ hay kéo thả). Comment bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd frontend; npx vitest run` và `cd backend; npm test` — ghi lại hai con số.
+
+KHI XONG, BÁO CÁO:
+- Hai con số test trước/sau (backend phải KHÔNG ĐỔI, frontend phải TĂNG).
+- Kết quả `cd frontend; npx tsc -b` và `npm run build`.
+- Dán nguyên dòng code tính `dangChon` trong `BanCo.tsx` ra cho tôi xem.
+- Chạy `cd frontend; Select-String -Pattern "coganh" -Path src\games\registry.tsx` và dán kết quả — phải đúng 2 dòng.
+- KIỂM THỬ TAY: Task 8 bước 4 yêu cầu mở 2 tab chơi thử một ván. Nếu bạn không tự mở được trình duyệt thì NÓI RÕ, và liệt kê đủ 8 mục đầu của danh sách §11 trong spec ra để tôi tự kiểm.
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
+## Phiên 25 — Cờ Gánh: hướng dẫn chơi + hồi quy
+
+```
+Bạn đang làm trong dự án nền tảng game bàn cờ online (React 19 + Vite + TailwindCSS 3 frontend) tại thư mục hiện tại. Hệ điều hành Windows.
+
+BỐI CẢNH: Cờ Gánh đã chơi được. Đây là phiên cuối — viết kịch bản hướng dẫn tương tác rồi chốt sổ toàn bộ đợt.
+
+NHIỆM VỤ: thực hiện **Task 9 và Task 10** trong `docs/superpowers/plans/2026-08-09-game-coganh.md`.
+
+CÁCH LÀM:
+1. Đọc "Global Constraints" trong plan.
+2. Đọc `frontend/src/games/nothanks/tour.ts` để thấy khuôn mẫu kịch bản.
+3. Đọc §10 trong `docs/superpowers/specs/2026-08-09-game-coganh-design.md`.
+4. Làm ĐÚNG từng bước, commit sau mỗi task (2 commit).
+
+BỐN CHỖ DỄ SAI:
+
+1. **Ba dòng `import` mới phải đặt ở ĐẦU `tour.ts`, không phải cuối.** File đã có sẵn khối `NEO` từ phiên 24; bạn viết tiếp phần kịch bản vào cuối, nhưng import thì lên đầu — ESLint có quy tắc `import/first`.
+
+2. **Hàm `van()` phải trả kiểu `CoGanhViewState` thật, KHÔNG được ép kiểu** kiểu `as unknown as` hay khai `Record<string, unknown>`. Đây là cơ chế an toàn duy nhất của tính năng này: frontend không render test được, nên việc TypeScript kiểm tra từng object literal của ván giả chính là thứ duy nhất bắt lỗi. Đợt hướng dẫn chơi trước đã mất phần bảo vệ đó vì một phép ép kiểu và phải sửa lại sau review.
+
+3. **Ở Task 10 bước 4, nhớ ĐỔI LẠI `SO_VAN` về 300 trước khi commit.** Bạn tạm nâng lên 5000 để soi kỹ một lần, nhưng để nguyên 5000 thì bộ test hằng ngày chậm hẳn.
+
+4. **Trong `docs/PROGRESS.md`, thay `N` và `M` bằng CON SỐ THẬT** bạn đo được ở bước 1, đừng chép nguyên chữ N và M.
+
+RÀNG BUỘC TUYỆT ĐỐI:
+- KHÔNG sửa gì trong `backend/src/`. Chỉ được sửa `backend/test/coganh.batBien.test.ts` đúng một con số, và phải trả lại 300.
+- KHÔNG sửa `frontend/src/components/tour/`, `MiniGameScreen.tsx`, hay file của 4 game cũ.
+- KHÔNG sửa `BanCo.tsx` và `CoGanhView.tsx` — hai file đó xong ở phiên 24. Nếu bạn thấy mình PHẢI sửa để gắn điểm neo thì nghĩa là phiên 24 làm thiếu; dừng lại và báo cho tôi.
+- Với `tourRegistry.ts`: chỉ thêm 1 import và 1 dòng.
+- KHÔNG thêm thư viện npm. Comment bằng TIẾNG VIỆT.
+
+TRƯỚC KHI BẮT ĐẦU: `cd frontend; npx vitest run` và `cd backend; npm test` — ghi lại hai con số.
+
+KHI XONG, BÁO CÁO:
+- Hai con số test trước/sau.
+- Kết quả `cd frontend; npx tsc -b` và `npm run build`.
+- Dán output đợt fuzz 5000 ván, VÀ xác nhận đã đổi lại về 300.
+- Xác nhận `TOUR_SCRIPTS` giờ có đủ 4 game: coup, skull, nothanks, coganh.
+- Dán đoạn bạn vừa thêm vào `docs/PROGRESS.md` — tôi sẽ kiểm xem N và M có phải số thật không.
+- Xác nhận đã mở được một ván cho CẢ 4 GAME CŨ (Task 10 bước 2).
+- KIỂM THỬ TAY: liệt kê đủ 16 mục §11 của spec, đánh dấu mục nào bạn kiểm được và mục nào cần trình duyệt.
+- Bạn làm KHÁC plan ở đâu, vì sao. Chỗ nào plan sai/thiếu/mơ hồ.
+```
+
+---
+
 ## Khi Gemini làm sai — câu nói để kéo nó về
 
 Dán nguyên câu, đừng giải thích dài:
@@ -873,3 +1076,10 @@ Dán nguyên câu, đừng giải thích dài:
 | **(Tour)** Nó đổi cấu trúc JSX để gắn điểm neo | `Plan ghi rõ chỉ được THÊM thuộc tính data-tour vào thẻ JSX có sẵn. Bạn vừa đổi cấu trúc. Hãy git checkout file đó rồi làm lại: nếu thật sự không gắn được mà không đổi cấu trúc, dừng lại và báo cho tôi chứ đừng tự quyết.` |
 | **(Tour)** Ván giả lộ bài đối thủ | `Ván giả phải giấu bài đúng như viewFor bên server: lá của người khác để role null (Coup) hoặc hand/stack rỗng (Skull). Bạn đang để lộ vai thật, tức là dạy sai — người học sẽ tưởng trong game thật họ nhìn được bài đối thủ.` |
 | **(Tour)** Nó cài thêm thư viện tour | `Plan cấm thêm thư viện npm, kể cả intro.js, shepherd.js, driver.js. Hãy gỡ nó khỏi package.json, hoàn tác package-lock, và dùng đúng code trong plan.` |
+| **(Cờ Gánh)** Nó thêm phần xét vây cho nhóm quân của chính người vừa đi | `Vây CHỈ xét nhóm của đối phương, và đó là chủ ý chứ không phải thiếu sót. Nhờ nó mà khi tới lượt ai thì mọi nhóm quân của người đó chắc chắn còn đường thở, tức là bí nước không thể xảy ra. Bạn vừa phá vỡ tính chất đó và tạo ra luật tự sát không có trong cờ dân gian. Hãy hoàn tác và chạy lại coganh.batBien.test.ts.` |
+| **(Cờ Gánh)** Nó cho gánh chạy dây chuyền | `Gánh KHÔNG dây chuyền. Quân vừa đổi màu không gánh tiếp quân khác — phải tính đồng thời từ một ảnh chụp bàn, không lặp cho tới khi ổn định. Test "KHÔNG dây chuyền" đang đỏ vì lý do đó.` |
+| **(Cờ Gánh)** Nó đổi `error: ''` thành câu lỗi tiếng Việt cho "nhất quán" | `Hai guard đó cố ý trả chuỗi rỗng — đó là cơ chế từ chối im lặng của index.ts. Cả hai ca đều do độ trễ mạng (bấm hai lần, hoặc bấm đúng lúc đồng hồ vừa hết), không phải người chơi làm sai. Bắn toast đỏ vào mặt họ là oan. Hãy trả lại error rỗng.` |
+| **(Cờ Gánh)** `viewFor` vẫn gửi `lichSuThe` | `lichSuThe phình tới ~200 mục, khoảng 6 KB gửi lại sau MỖI nước đi — đúng loại lỗi payload mà dự án đã tốn cả một đợt tối ưu để sửa. Client không cần nó. Hãy loại bỏ bằng phép destructure như trong plan.` |
+| **(Cờ Gánh)** Nó sửa test bất biến cho xanh | `coganh.batBien.test.ts là cổng chất lượng, nó thay thế cho phép quét chống treo ván của Skull và Coup. Hãy git checkout file đó. Nếu bất biến "người tới lượt luôn có nước đi" đỏ thì lỗi nằm ở thứ tự bước 2-3 trong apDungNuoc, không nằm ở test.` |
+| **(Cờ Gánh)** `moPhongChon` dùng làm giá trị khởi tạo `useState` | `TourModal render component game ở cùng vị trí trong cây React qua mọi bước và không có key, nên React giữ nguyên instance — useState(x) chỉ đọc x ở lần mount đầu tiên. Viết kiểu này thì bước 2 của hướng dẫn ra bàn cờ trống trơn, và lỗi ẩn hiện thất thường nên rất khó lần. Hãy đổi thành giá trị dự phòng: chonTay ?? s.moPhongChon ?? null.` |
+| **(Cờ Gánh)** Nó tự tính nước đi hợp lệ ở frontend | `Danh sách nước đi do SERVER tính và gửi trong goiY. Bạn vừa tạo ra bản luật thứ hai ở frontend, đúng thứ thiết kế này cố tránh — hai bản sẽ lệch nhau vào đúng lúc không ai để ý. Hãy xoá phần đó và chỉ đọc s.goiY.` |
