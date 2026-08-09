@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
   dungBo, soLaTrenTay, phaoHoaRong, xepDuoc, tinhDiem,
-  danhHieuTheoDiem, ghiChuMoi, nhanLa,
+  danhHieuTheoDiem, ghiChuMoi, nhanLa, apDungManhMoi, hanhDongKhaDung,
 } from '../src/platform/games/hanabi/rules';
 import {
   MOI_MAU, PHAN_BO_SO, SO_LA_TRONG_BO,
 } from '../src/platform/games/hanabi/types';
-import type { La, MauLa } from '../src/platform/games/hanabi/types';
+import type { GhiChu, HanabiState, La, MauLa } from '../src/platform/games/hanabi/types';
 
 /** rng tất định: trả về dãy số cho trước, lặp lại khi hết. */
 function rngGieoHat(hat: number): () => number {
@@ -151,5 +151,165 @@ describe('nhanLa', () => {
   it('ghép tên màu tiếng Việt với số', () => {
     expect(nhanLa({ id: 0, mau: 'do', so: 3 })).toBe('Đỏ 3');
     expect(nhanLa({ id: 1, mau: 'xanhDuong', so: 5 })).toBe('Xanh dương 5');
+  });
+});
+
+/** Dựng tay bài từ mô tả ngắn kiểu 'do3' — cho test đọc như hình vẽ. */
+function tay(...moTa: string[]): La[] {
+  return moTa.map((s, i) => {
+    const so = Number(s.slice(-1));
+    return { id: i, mau: s.slice(0, -1) as MauLa, so };
+  });
+}
+
+function ghiChuTrang(n: number): GhiChu[] {
+  return Array.from({ length: n }, () => ghiChuMoi());
+}
+
+describe('apDungManhMoi — manh mối MÀU', () => {
+  const t = tay('do3', 'xanhDuong1', 'do1', 'vang2');
+
+  it('ghi mauDung cho lá khớp', () => {
+    const { ghiChu } = apDungManhMoi(t, ghiChuTrang(4), 'mau', 'do');
+    expect(ghiChu[0].mauDung).toBe('do');
+    expect(ghiChu[2].mauDung).toBe('do');
+  });
+
+  it('ghi mauLoai cho lá KHÔNG khớp — đây là phần "nhớ hộ"', () => {
+    const { ghiChu } = apDungManhMoi(t, ghiChuTrang(4), 'mau', 'do');
+    expect(ghiChu[1].mauDung).toBeNull();
+    expect(ghiChu[1].mauLoai).toEqual(['do']);
+    expect(ghiChu[3].mauLoai).toEqual(['do']);
+  });
+
+  it('trả đúng danh sách vị trí khớp', () => {
+    const { viTriKhop } = apDungManhMoi(t, ghiChuTrang(4), 'mau', 'do');
+    expect(viTriKhop).toEqual([0, 2]);
+  });
+
+  it('KHÔNG đụng tới soDung / soLoai', () => {
+    const { ghiChu } = apDungManhMoi(t, ghiChuTrang(4), 'mau', 'do');
+    ghiChu.forEach((g) => {
+      expect(g.soDung).toBeNull();
+      expect(g.soLoai).toEqual([]);
+    });
+  });
+
+  it('không trỏ vào lá nào thì viTriKhop rỗng, nhưng vẫn ghi phủ định', () => {
+    const { ghiChu, viTriKhop } = apDungManhMoi(t, ghiChuTrang(4), 'mau', 'trang');
+    expect(viTriKhop).toEqual([]);
+    ghiChu.forEach((g) => expect(g.mauLoai).toEqual(['trang']));
+  });
+});
+
+describe('apDungManhMoi — manh mối SỐ', () => {
+  const t = tay('do3', 'xanhDuong1', 'do1', 'vang2');
+
+  it('ghi soDung cho lá khớp và soLoai cho lá không khớp', () => {
+    const { ghiChu, viTriKhop } = apDungManhMoi(t, ghiChuTrang(4), 'so', 1);
+    expect(viTriKhop).toEqual([1, 2]);
+    expect(ghiChu[1].soDung).toBe(1);
+    expect(ghiChu[2].soDung).toBe(1);
+    expect(ghiChu[0].soLoai).toEqual([1]);
+    expect(ghiChu[3].soLoai).toEqual([1]);
+  });
+});
+
+describe('apDungManhMoi — tích luỹ qua nhiều lần', () => {
+  const t = tay('do3', 'xanhDuong1', 'do1', 'vang2');
+
+  it('hai manh mối liên tiếp cộng dồn, không ghi đè nhau', () => {
+    const b1 = apDungManhMoi(t, ghiChuTrang(4), 'mau', 'do').ghiChu;
+    const b2 = apDungManhMoi(t, b1, 'so', 3).ghiChu;
+    // Lá 0 là Đỏ 3 → biết cả màu lẫn số.
+    expect(b2[0].mauDung).toBe('do');
+    expect(b2[0].soDung).toBe(3);
+    // Lá 2 là Đỏ 1 → biết màu, và biết KHÔNG phải số 3.
+    expect(b2[2].mauDung).toBe('do');
+    expect(b2[2].soLoai).toEqual([3]);
+  });
+
+  it('cùng một manh mối lặp lại KHÔNG ghi trùng vào mauLoai', () => {
+    const b1 = apDungManhMoi(t, ghiChuTrang(4), 'mau', 'trang').ghiChu;
+    const b2 = apDungManhMoi(t, b1, 'mau', 'trang').ghiChu;
+    expect(b2[0].mauLoai).toEqual(['trang']);
+  });
+});
+
+describe('apDungManhMoi — TÍNH THUẦN', () => {
+  it('KHÔNG sửa mảng ghi chú truyền vào', () => {
+    const t = tay('do3', 'vang2');
+    const goc = ghiChuTrang(2);
+    apDungManhMoi(t, goc, 'mau', 'do');
+    expect(goc[0].mauDung).toBeNull();
+    expect(goc[1].mauLoai).toEqual([]);
+  });
+
+  it('KHÔNG dùng chung mảng con với ghi chú cũ', () => {
+    const t = tay('do3', 'vang2');
+    const goc = ghiChuTrang(2);
+    const { ghiChu } = apDungManhMoi(t, goc, 'mau', 'do');
+    ghiChu[1].mauLoai.push('vang');
+    expect(goc[1].mauLoai).toEqual([]);
+  });
+});
+
+describe('hanhDongKhaDung — bất biến chống treo ván (spec §1.5b)', () => {
+  /** State tối thiểu chỉ để gọi hanhDongKhaDung. */
+  function stateThu(sua: Partial<HanabiState> = {}): HanabiState {
+    return {
+      roomCode: 'T',
+      players: [
+        { id: 'a', name: 'An', color: '#f00', tay: tay('do3', 'vang2'), ghiChu: ghiChuTrang(2) },
+        { id: 'b', name: 'Bình', color: '#0f0', tay: tay('do1', 'trang5'), ghiChu: ghiChuTrang(2) },
+      ],
+      bo: [],
+      phaoHoa: phaoHoaRong(),
+      baiThai: [],
+      xuManhMoi: 8,
+      cauChiDaChay: 0,
+      luot: 0,
+      luotCuoiConLai: null,
+      ketQua: null,
+      logs: [],
+      ...sua,
+    };
+  }
+
+  it('đủ 8 xu: KHÔNG có "bo", nhưng có "danh" và "manhMoi"', () => {
+    const ds = hanhDongKhaDung(stateThu({ xuManhMoi: 8 }));
+    expect(ds.some((h) => h.type === 'bo')).toBe(false);
+    expect(ds.some((h) => h.type === 'danh')).toBe(true);
+    expect(ds.some((h) => h.type === 'manhMoi')).toBe(true);
+  });
+
+  it('hết xu: KHÔNG có "manhMoi", nhưng có "danh" và "bo"', () => {
+    const ds = hanhDongKhaDung(stateThu({ xuManhMoi: 0 }));
+    expect(ds.some((h) => h.type === 'manhMoi')).toBe(false);
+    expect(ds.some((h) => h.type === 'bo')).toBe(true);
+  });
+
+  it('mọi mức xu 0..8 đều còn ít nhất một hành động — KHÔNG BAO GIỜ bí nước', () => {
+    for (let xu = 0; xu <= 8; xu++) {
+      expect(hanhDongKhaDung(stateThu({ xuManhMoi: xu })).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('KHÔNG bao giờ đề nghị tự cho mình manh mối', () => {
+    const ds = hanhDongKhaDung(stateThu());
+    ds.filter((h) => h.type === 'manhMoi').forEach((h) => expect(h.toiId).not.toBe('a'));
+  });
+
+  it('chỉ đề nghị manh mối trỏ vào ≥1 lá', () => {
+    const ds = hanhDongKhaDung(stateThu());
+    // Bình cầm Đỏ 1 và Trắng 5 → chỉ có 'do', 'trang', 1, 5 là hợp lệ.
+    const giaTri = ds.filter((h) => h.type === 'manhMoi').map((h) => h.giaTri);
+    expect(giaTri).not.toContain('vang');
+    expect(giaTri).not.toContain(3);
+  });
+
+  it('ván đã kết thúc thì không còn hành động nào', () => {
+    const s = stateThu({ ketQua: { lyDo: 'het_bai', diem: 0, danhHieu: 'x' } });
+    expect(hanhDongKhaDung(s)).toEqual([]);
   });
 });
