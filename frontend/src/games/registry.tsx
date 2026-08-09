@@ -4,6 +4,7 @@ import { NoThanksView } from './nothanks/NoThanksView';
 import { SkullView } from './skull/SkullView';
 import { CoupView } from './coup/CoupView';
 import { CoGanhView } from './coganh/CoGanhView';
+import { HanabiView } from './hanabi/HanabiView';
 
 /** Props chung mà MỌI màn hình game nhận. */
 export interface GameViewProps {
@@ -30,6 +31,7 @@ export const GAME_VIEWS: Record<GameId, ComponentType<GameViewProps> | null> = {
   skull: SkullView,
   coup: CoupView,
   coganh: CoGanhView,
+  hanabi: HanabiView,
 };
 
 /** Tra cứu an toàn từ một chuỗi bất kỳ — payload socket không có kiểu. */

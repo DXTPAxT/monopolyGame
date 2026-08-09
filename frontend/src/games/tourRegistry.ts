@@ -20,6 +20,7 @@ export const TOUR_SCRIPTS: Record<GameId, TourScript | null> = {
   skull: skullTour,
   coup: coupTour,
   coganh: coGanhTour,
+  hanabi: null, // TẠM — Task 9 thay bằng hanabiTour
 };
 
 /** Tra cứu an toàn từ một chuỗi bất kỳ. */

@@ -44,6 +44,11 @@ const BANG_GAME: Record<GameId, Omit<GameInfo, 'id'>> = {
     description: 'Cờ dân gian Việt Nam. Ăn quân bằng gánh và vây — quân đổi màu chứ không bị loại.',
     minPlayers: 2, maxPlayers: 2, emoji: '⚫',
   },
+  hanabi: {
+    displayName: 'Pháo Hoa',
+    description: 'Cùng một phe. Bạn thấy bài người khác nhưng không thấy bài mình.',
+    minPlayers: 2, maxPlayers: 5, emoji: '🎆',
+  },
 };
 
 export const DANH_SACH_GAME: GameInfo[] = (Object.keys(BANG_GAME) as GameId[])

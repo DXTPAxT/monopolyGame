@@ -118,7 +118,7 @@ export interface HouseRules {
  * Thêm game mới thì sửa ở ĐÂY — `GamePicker.tsx` dùng lại union này và sẽ báo lỗi biên dịch
  * cho tới khi bảng game ở đó được cập nhật theo.
  */
-export type GameId = 'monopoly' | 'nothanks' | 'skull' | 'coup' | 'coganh';
+export type GameId = 'monopoly' | 'nothanks' | 'skull' | 'coup' | 'coganh' | 'hanabi';
 
 export interface RoomSettings {
   gameId: GameId;
