@@ -52,6 +52,12 @@ export const noThanksTour: TourScript = {
     },
     {
       anchor: NEO.laBai,
+      title: '33 lá, nhưng chỉ 24 lá được chơi',
+      body: 'Bộ bài đánh số từ 3 tới 35 — tổng cộng 33 lá. Nhưng đầu mỗi ván, 9 lá bị rút ra và KHÔNG AI được xem, nên thực tế chỉ 24 lá xuất hiện. Đây là chỗ khiến game khó hơn vẻ ngoài: lá liền kề mà bạn đang ôm bài chờ có thể đã bị loại khỏi ván từ đầu. Giữ lá 20 để đợi 21 là một canh bạc, không phải nước chắc ăn. Mỗi người bắt đầu với 11 chip, riêng bàn đủ 6 người thì mỗi người 9 chip.',
+      view: van(),
+    },
+    {
+      anchor: NEO.laBai,
       title: 'Lá giữa bàn là điểm TRỪ',
       body: 'Bộ bài từ 3 đến 35. Lá nào vào tay bạn thì cộng đúng bằng đó điểm — mà điểm THẤP nhất mới thắng. Nói cách khác, ai cũng đang né lá này.',
       view: van(),
