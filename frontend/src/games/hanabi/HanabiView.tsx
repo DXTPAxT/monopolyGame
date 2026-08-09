@@ -159,11 +159,15 @@ export function HanabiView({ view, playerId, isHost, sendAction, restartGame }: 
 
   // ---- Màn chơi ----
   return (
-    <div className="flex flex-col gap-3 h-full min-h-0">
+    // Bố cục ghim đáy CHỈ áp dụng từ `md:` trở lên. Trên điện thoại, khung `main` chỉ cao
+    // ~370–575px; nếu ghim đáy ở đó thì các khối `shrink-0` ăn hết chỗ và vùng tay đối
+    // phương (`flex-1`) co về 0 — tức là biến mất hẳn, đúng thứ quan trọng nhất phải nhìn.
+    // Dưới `md` để mọi thứ trôi tự nhiên và `main` tự cuộn.
+    <div className="flex flex-col gap-3 md:h-full md:min-h-0">
       {/* Bảng điều khiển: xu, cầu chì, số lá còn lại */}
       <div
         data-tour={NEO.bangDieuKhien}
-        className="shrink-0 flex items-center justify-between flex-wrap gap-3 px-4 py-3 rounded-2xl bg-slate-900/60 border border-slate-800"
+        className="md:shrink-0 flex items-center justify-between flex-wrap gap-3 px-4 py-3 rounded-2xl bg-slate-900/60 border border-slate-800"
       >
         <div className="flex items-center gap-2" aria-label={`${s.xuManhMoi} xu manh mối`}>
           <span aria-hidden="true">🎆</span>
@@ -193,7 +197,7 @@ export function HanabiView({ view, playerId, isHost, sendAction, restartGame }: 
       </div>
 
       {/* Dây pháo hoa + bãi thải */}
-      <div data-tour={NEO.phaoHoa} className="shrink-0 flex flex-wrap items-start gap-6">
+      <div data-tour={NEO.phaoHoa} className="md:shrink-0 flex flex-wrap items-start gap-6">
         <div>
           <p className="text-[10px] uppercase tracking-widest text-slate-500 mb-2">Dây pháo hoa</p>
           <div className="flex gap-2">
@@ -232,7 +236,7 @@ export function HanabiView({ view, playerId, isHost, sendAction, restartGame }: 
 
       {/* Tay của người khác — BẠN THẤY RÕ. Vùng này tự cuộn khi không đủ chỗ,
           để tay của MÌNH và nút hành động luôn ghim ở dưới, không bị đẩy ra ngoài màn hình. */}
-      <div data-tour={NEO.tayDoiPhuong} className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3">
+      <div data-tour={NEO.tayDoiPhuong} className="md:flex-1 md:min-h-0 md:overflow-y-auto flex flex-col gap-3">
         {nguoiKhac.map((p) => {
           const laNguoiNhan = nguoiNhan?.id === p.id;
           return (
@@ -284,7 +288,7 @@ export function HanabiView({ view, playerId, isHost, sendAction, restartGame }: 
       {denLuot && (
         <div
           data-tour={NEO.boManhMoi}
-          className="shrink-0 p-3 rounded-2xl border border-slate-800 bg-slate-900/40"
+          className="md:shrink-0 p-3 rounded-2xl border border-slate-800 bg-slate-900/40"
         >
           {!nguoiNhan ? (
             <p className="text-[11px] text-slate-500">Chọn một người ở trên để mách.</p>
@@ -361,7 +365,7 @@ export function HanabiView({ view, playerId, isHost, sendAction, restartGame }: 
       )}
 
       {/* Tay của MÌNH — úp, chỉ thấy manh mối. Ghim ở dưới, luôn nhìn thấy. */}
-      <div data-tour={NEO.tayMinh} className="shrink-0 p-3 rounded-2xl border border-slate-800 bg-slate-900/60">
+      <div data-tour={NEO.tayMinh} className="md:shrink-0 p-3 rounded-2xl border border-slate-800 bg-slate-900/60">
         <p className="text-[10px] uppercase tracking-widest text-slate-500 mb-2">
           Bài của bạn — úp, bạn không thấy mặt lá
         </p>
