@@ -77,6 +77,12 @@ export const hanabiTour: TourScript = {
       view: van(),
     },
     {
+      anchor: NEO.bangDieuKhien,
+      title: 'Bộ bài: 50 lá, và chỉ MỘT lá 5 mỗi màu',
+      body: 'Bộ có 50 lá — 5 màu, mỗi màu 10 lá: ba lá [1], hai lá [2], hai lá [3], hai lá [4], và duy nhất MỘT lá [5]. Hãy nhớ kỹ con số cuối: bỏ nhầm hay đánh hỏng lá 5 nào là dây màu đó chết đứng ở 4 điểm, không cách nào cứu. Ngược lại lá [1] có tới ba bản nên đầu ván bỏ một lá 1 là nước an toàn nhất. Mỗi người cầm 5 lá khi bàn có 2–3 người, còn 4 lá khi bàn có 4–5 người.',
+      view: van(),
+    },
+    {
       anchor: NEO.phaoHoa,
       title: '5 Dây Pháo Hoa và Bãi Thải',
       body: 'Mục tiêu là xây 5 dây pháo hoa (Đỏ, Vàng, Xanh lá, Xanh dương, Trắng) theo thứ tự từ 1 đến 5. Mỗi dây phải bắt đầu bằng lá 1. Những lá bị bỏ hoặc đánh sai sẽ bị chuyển vào Bãi Thải.',
