@@ -8,6 +8,7 @@ import { coupTour } from './coup/tour';
 import { skullTour } from './skull/tour';
 import { noThanksTour } from './nothanks/tour';
 import { coGanhTour } from './coganh/tour';
+import { hanabiTour } from './hanabi/tour';
 
 /**
  * `Record<GameId, … | null>` là CỐ Ý — xem lời giải thích ở `registry.tsx`.
@@ -20,7 +21,7 @@ export const TOUR_SCRIPTS: Record<GameId, TourScript | null> = {
   skull: skullTour,
   coup: coupTour,
   coganh: coGanhTour,
-  hanabi: null, // TẠM — Task 9 thay bằng hanabiTour
+  hanabi: hanabiTour,
 };
 
 /** Tra cứu an toàn từ một chuỗi bất kỳ. */
