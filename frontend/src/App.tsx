@@ -16,7 +16,7 @@ import { DANH_SACH_GAME } from './components/lobby/GamePicker';
 import { getBoardTheme } from './data/boardThemes';
 import { useViewport } from './hooks/useViewport';
 import { BottomSheet } from './components/mobile/BottomSheet';
-import { MobileNavBar, type MobilePanel } from './components/mobile/MobileNavBar';
+import { MobileNavBar, TAB_MONOPOLY, type MobilePanel } from './components/mobile/MobileNavBar';
 
 export default function App() {
   const {
@@ -277,7 +277,7 @@ export default function App() {
           {/* MOBILE: thanh tab đáy + drawer panel (tái dùng panel desktop) */}
           {isMobile && (
             <>
-              <MobileNavBar active={openPanel} onOpen={(p) => setOpenPanel((cur) => (cur === p ? null : p))} />
+              <MobileNavBar tabs={TAB_MONOPOLY} active={openPanel} onOpen={(p) => setOpenPanel((cur) => (cur === p ? null : p))} />
 
               <BottomSheet open={openPanel === 'players'} onClose={() => setOpenPanel(null)} title="Người chơi" heightMode="tall">
                 <PlayerList
