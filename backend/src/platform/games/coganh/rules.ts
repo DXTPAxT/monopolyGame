@@ -79,6 +79,7 @@ export function bamThe(ban: Quan[], luot: BenCo): string {
  */
 const TRUC_THANG: [number, number][] = [[0, 1], [1, 0]];
 const TRUC_CHEO: [number, number][] = [[1, 1], [1, -1]];
+const TRUC_ALL: [number, number][] = [...TRUC_THANG, ...TRUC_CHEO];
 
 /**
  * GÁNH — các ô địch bị kẹp hai đầu khi quân `ben` vừa tới `den`.
@@ -88,7 +89,7 @@ export function timGanh(ban: Quan[], den: number, ben: BenCo): number[] {
   const h = Math.floor(den / CANH);
   const c = den % CANH;
   const doi = doiBen(ben);
-  const truc = coDuongCheo(h, c) ? [...TRUC_THANG, ...TRUC_CHEO] : TRUC_THANG;
+  const truc = coDuongCheo(h, c) ? TRUC_ALL : TRUC_THANG;
 
   const an: number[] = [];
   for (const [dh, dc] of truc) {
@@ -109,16 +110,19 @@ export function timGanh(ban: Quan[], den: number, ben: BenCo): number[] {
  * Các nhóm độc lập với nhau nên không cần lặp tới khi ổn định: đổi màu một nhóm chỉ biến
  * quân địch thành quân ta, KHÔNG sinh ra điểm trống mới, mà khí đếm theo điểm trống.
  */
+const DA_XET_BUF = new Uint8Array(SO_DIEM);
+
 export function timNhomBiVay(ban: Quan[], mau: BenCo): number[] {
-  const daXet = new Set<number>();
+  DA_XET_BUF.fill(0);
+  const daXet = DA_XET_BUF;
   const ketQua: number[] = [];
 
   for (let i = 0; i < SO_DIEM; i++) {
-    if (ban[i] !== mau || daXet.has(i)) continue;
+    if (ban[i] !== mau || daXet[i] === 1) continue;
 
     const nhom: number[] = [];
     const hangDoi: number[] = [i];
-    daXet.add(i);
+    daXet[i] = 1;
     let coKhi = false;
 
     while (hangDoi.length > 0) {
@@ -126,8 +130,8 @@ export function timNhomBiVay(ban: Quan[], mau: BenCo): number[] {
       nhom.push(u);
       for (const v of KE[u]) {
         if (ban[v] === 0) coKhi = true;
-        else if (ban[v] === mau && !daXet.has(v)) {
-          daXet.add(v);
+        else if (ban[v] === mau && daXet[v] === 0) {
+          daXet[v] = 1;
           hangDoi.push(v);
         }
       }
@@ -151,11 +155,11 @@ export function apDungNuoc(ban: Quan[], tu: number, den: number, ben: BenCo): nu
 
   // 2 — gánh (đồng thời, từ ảnh chụp sau bước 1)
   const anGanh = timGanh(ban, den, ben);
-  anGanh.forEach((i) => { ban[i] = ben; });
+  for (let i = 0; i < anGanh.length; i++) ban[anGanh[i]] = ben;
 
   // 3 — vây, CHỈ xét nhóm của đối phương (xem spec §2.8)
   const anVay = timNhomBiVay(ban, doiBen(ben));
-  anVay.forEach((i) => { ban[i] = ben; });
+  for (let i = 0; i < anVay.length; i++) ban[anVay[i]] = ben;
 
   return [...anGanh, ...anVay];
 }
@@ -172,7 +176,7 @@ export function tinhGoiY(state: CoGanhState): Record<number, GoiYNuoc[]> {
     if (state.ban[tu] !== state.luot) continue;
     for (const den of KE[tu]) {
       if (state.ban[den] !== 0) continue;
-      const thu = [...state.ban];
+      const thu = state.ban.slice();
       const an = apDungNuoc(thu, tu, den, state.luot);
       if (!kq[tu]) kq[tu] = [];
       kq[tu].push({ den, an });
