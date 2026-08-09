@@ -117,6 +117,28 @@ Kiểm bằng tay với 2 người A, B: A rút lá cuối → cuối lượt A 
 cuối lượt B, 2→1 → tới lượt A → cuối lượt A, 1→0 → hết. **A và B mỗi người được đúng 1 lượt
 nữa sau khi bộ bài cạn.** Đúng luật.
 
+### 1.5b Bất biến then chốt: người tới lượt LUÔN có ít nhất một hành động hợp lệ
+
+Đây là bất biến quan trọng nhất của cả game, tương đương "người tới lượt luôn có ≥1 nước đi"
+của Cờ Gánh. **Không có nó thì ván treo vĩnh viễn.** Chứng minh:
+
+1. **Tay bài không bao giờ rỗng.** Chừng nào bộ bài còn lá thì đánh/bỏ đều rút lá thay thế
+   ngay, nên số lá trên tay giữ nguyên. Sau khi bộ bài cạn, cả bàn chỉ còn đúng `n` lượt
+   (§1.5), mỗi người mất **nhiều nhất 1 lá**. Tay nhỏ nhất là 4, nên tay tối thiểu còn 3 lá.
+   → **`danh` luôn khả dụng.**
+2. Nếu `xuManhMoi === 0` thì `bo` khả dụng (`bo` chỉ bị cấm khi đang **đủ 8**).
+3. Nếu `xuManhMoi === 8` thì `manhMoi` khả dụng — và luôn tồn tại manh mối hợp lệ, vì tay của
+   người kia không rỗng (điểm 1) nên lá bất kỳ trong đó cho ta ít nhất một màu và một số trỏ
+   vào ≥ 1 lá.
+
+Ba điều trên phủ kín mọi giá trị của `xuManhMoi`, nên **không có trạng thái nào bí nước**.
+
+> **Hệ quả cho người thực thi: TUYỆT ĐỐI KHÔNG thêm hành động `bo_luot` / "pass".** Nó không
+> tồn tại trong luật Hanabi, và chứng minh trên cho thấy nó không cần thiết. Thêm vào là mở ra
+> đường cho cả bàn bỏ lượt vô hạn.
+
+Bất biến này được test ở §5.3 (bất biến 6).
+
 ### 1.6 Thang danh hiệu
 
 | Điểm | Danh hiệu |
@@ -352,6 +374,42 @@ nguồn từ việc đánh một lá. `bo` và `manhMoi` chỉ có thể kết t
 **Cả ba hành động đều đi qua cùng một hàm `ketThucLuot`.** Không viết ba bản riêng — đếm ngược
 lượt cuối lệch một nhịp là lỗi hay xảy ra nhất ở đây.
 
+**Thứ tự trong `manhMoi` — cũng phải đúng nhịp:**
+
+```
+1. kiểm mọi guard KHÔNG tốn gì: đúng lượt · còn xu · không tự cho mình · người nhận tồn tại
+2. gọi apDungManhMoi để LẤY viTriKhop  ← chỉ tính toán, chưa ghi gì vào state
+3. nếu viTriKhop rỗng → trả lỗi 'Manh mối phải chỉ vào ít nhất một lá.'  ← CHƯA trừ xu
+4. tới đây mới: xuManhMoi -= 1 và gán mảng ghi chú mới cho người nhận
+5. ghi log
+6. kết thúc lượt
+```
+
+> Bước 3 phải nằm **trước** bước 4. Trừ xu rồi mới phát hiện manh mối trỏ vào 0 lá là **mất
+> trắng một xu của cả bàn** cho một hành động bị từ chối — lỗi âm thầm, không ai nhận ra cho
+> tới khi thiếu xu ở cuối ván.
+
+**`bo` cũng vậy:** kiểm `xuManhMoi < 8` **trước** khi rút lá khỏi tay.
+
+### 2.5b `init` — ai đi trước, và chỗ duy nhất được gọi `Math.random()`
+
+**Người đi trước: `luot = 0`, tất định, không xáo.** Cờ Gánh phải bốc thăm bên đi trước vì đi
+trước có lợi. Hanabi là game **hợp tác** — không ai được lợi gì khi đi trước, nên bốc thăm chỉ
+làm test khó viết mà không đổi được gì. Người đầu danh sách phòng đi trước.
+
+**Ngẫu nhiên (bài học #2):** `dungBo` nhận tham số `rng: () => number`, và **`module.ts` là
+file duy nhất được gọi `Math.random()`** — nó truyền `Math.random` vào `dungBo`. Hợp đồng
+`GameModule.init(roomCode, players, settings)` không có chỗ nhận `rng`, nên không thể luồn
+xuống sâu hơn; đây đúng khuôn mà `coganh/module.ts` đang dùng.
+
+**Hệ quả cho test:** test luồng chơi **không đi qua `init`** — dựng thẳng `HanabiState` bằng
+một hàm `van()` trong file test, gán tay bài và bộ bài đúng như mình muốn. Chỉ
+`hanabi.module.test.ts` mới gọi `init` thật, và chỉ để kiểm hình dạng (đúng số lá, đúng số
+người, `luot === 0`), không kiểm giá trị lá cụ thể.
+
+Chia bài trong `init`: chia **lần lượt từng người một lá cho tới đủ**, lấy từ cuối `bo` bằng
+`pop()`. Cách chia không ảnh hưởng gì tới luật (bộ đã xáo), nhưng phải cố định để test đoán được.
+
 ### 2.6 `viewFor` — điểm cốt lõi của cả spec
 
 ```ts
@@ -539,6 +597,19 @@ này kiểm tự động được — xem §6.
 4. `frontend/src/games/registry.tsx` — thêm vào `GAME_VIEWS`
 5. `frontend/src/games/tourRegistry.ts` — thêm vào `TOUR_SCRIPTS`
 
+**Thẻ ở sảnh** (`GamePicker.BANG_GAME`) tự đỏ khi thiếu, nhưng nội dung phải khớp `module.ts`:
+
+```ts
+hanabi: {
+  displayName: 'Pháo Hoa',
+  description: 'Cùng một phe. Bạn thấy bài người khác nhưng không thấy bài mình.',
+  minPlayers: 2, maxPlayers: 5, emoji: '🎆',
+},
+```
+
+⚠️ `BANG_GAME` có trường **`emoji`** mà `GameModule` bên backend không có — dễ quên vì bốn
+trường kia đều copy thẳng từ module.
+
 Sau khi làm §3.2, **cả bốn bảng (2, 4, 5 và `GamePicker`) đều đỏ nếu thiếu**. Chỉ còn mục 1 và
 3 — hai union — là phải nhớ bằng đầu.
 
@@ -676,6 +747,11 @@ số nước hợp lệ, kiểm sau **mỗi** hành động:
    nhất — lệch một ô là cả bàn suy luận sai mà không ai biết.
 4. Mọi ván **đều kết thúc** trong số bước có trần.
 5. `phaoHoa[màu]` không bao giờ giảm, và không bao giờ vượt 5.
+6. **Người tới lượt luôn có ≥ 1 hành động hợp lệ** — bất biến chống treo ván ở §1.5b.
+   Kiểm bằng cách liệt kê hành động khả dụng và khẳng định danh sách không rỗng.
+7. **Không có `La.id` trùng nhau** ở bất kỳ đâu trong ván (`bo` + mọi `tay` + `baiThai` phải là
+   50 id đôi một khác nhau). Bắt được lỗi nhân bản lá khi dồn tay — loại lỗi mà bất biến 1
+   không thấy, vì tổng vẫn đúng 50 nếu vừa nhân bản vừa đánh rơi.
 
 Test tất định nên commit được, khác với fuzz.
 
@@ -768,8 +844,10 @@ Lần này tôi cố ý ước cao hơn thay vì thấp hơn.
 | Rủi ro | Mức | Cách chặn |
 |---|---|---|
 | Rò rỉ bài qua **log** (§2.7) | **Cao** — phản xạ tự nhiên là viết sai | `hanabi.log.test.ts` + mục 3 của §6 |
-| `ghiChu` lệch ô với `tay` khi dồn lá | **Cao** — hỏng âm thầm, cả bàn suy luận sai | Bất biến 3 của §5.3 |
+| `ghiChu` lệch ô với `tay` khi dồn lá | **Cao** — hỏng âm thầm, cả bàn suy luận sai | Bất biến 3 + 7 của §5.3 |
+| Trừ xu trước khi biết manh mối trỏ vào 0 lá | Trung bình — mất xu âm thầm | Thứ tự bắt buộc ở cuối §2.5 |
 | Đếm ngược lượt cuối lệch một nhịp | Trung bình | Ví dụ kiểm tay ở §1.5 + test riêng cho 2 và 4 người |
 | `viewFor` chạy ngược nên dễ viết nhầm thành như Skull | Trung bình | `hanabi.viewFor.test.ts` khẳng định **cả hai chiều** |
+| Tự ý thêm hành động "bỏ lượt" cho chắc | Trung bình — mở đường treo ván | §1.5b chứng minh không cần; §7 cấm |
 | Người chơi nói bài qua chat | Thấp | Chấp nhận có ý thức (§1.9) |
 | Thêm game mà không tới tay người dùng | Thấp sau §3 | §3 + mục 1 của §6 |
