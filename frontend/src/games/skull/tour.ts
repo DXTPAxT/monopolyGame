@@ -77,6 +77,12 @@ export const skullTour: TourScript = {
       view: van(),
     },
     {
+      anchor: NEO.thamCuaToi,
+      title: 'Bốn thẻ, mặt sau giống hệt nhau',
+      body: 'Mỗi người bắt đầu với đúng 4 thẻ: ba Hoa Hồng và một Sọ. Mặt sau bốn thẻ giống hệt nhau nên khi úp xuống, không ai — kể cả bạn sau vài vòng — phân biệt được bằng mắt. Điều đáng nhớ nhất: khi lật trúng Sọ, bạn mất MỘT THẺ NGẪU NHIÊN, và nó hoàn toàn có thể chính là lá Sọ của bạn. Mất Sọ nghĩa là mất luôn thứ vũ khí duy nhất để gài người khác — từ đó về sau bạn chỉ còn Hoa để đặt. Hết sạch thẻ là bị loại khỏi ván.',
+      view: van(),
+    },
+    {
       anchor: NEO.soLanThang,
       title: 'Thắng hai lần thầu là thắng ván',
       body: 'Hai chấm tròn này đếm số lần bạn khai lật và lật trót lọt. Đủ hai chấm là thắng cả ván — hoặc thắng luôn nếu mọi người khác đã hết thẻ.',
