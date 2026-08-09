@@ -50,11 +50,35 @@ export function HelpButton() {
 
             {/* then the guide content as sections */}
             <div className="space-y-4 text-slate-300 text-xs leading-relaxed">
-
               {/* Mục tiêu */}
               <section>
                 <h3 className="font-bold text-indigo-300 mb-2">Mục tiêu</h3>
-                <p>Là người chơi cuối cùng chưa phá sản (hoặc giàu nhất khi hết giờ).</p>
+                <p className="mb-1">Thắng theo một trong hai cách:</p>
+                <ul className="space-y-1 ml-4 list-disc">
+                  <li>Là người cuối cùng chưa phá sản.</li>
+                  <li>
+                    <span className="text-emerald-400 font-semibold">Thắng nhanh</span> — đạt được
+                    một trong ba điều sau là thắng ngay lập tức: sở hữu trọn <b>3 nhóm màu</b>,
+                    hoặc trọn <b>1 cạnh bàn cờ</b>, hoặc <b>cả 4 nhà ga</b>.
+                  </li>
+                </ul>
+              </section>
+
+              {/* Thành phần */}
+              <section>
+                <h3 className="font-bold text-indigo-300 mb-2">Thành phần</h3>
+                <ul className="space-y-1 ml-4 list-disc">
+                  <li>Bàn 40 ô: 22 ô đất, 4 nhà ga, 2 ô tiện ích, 2 ô thuế, 6 ô rút thẻ.</li>
+                  <li>Mỗi người khởi đầu với <b>$1500</b>.</li>
+                  <li>Kho chung: <b>64 nhà</b> và <b>24 khách sạn</b> — hết kho thì không ai xây thêm được.</li>
+                  <li>32 lá thẻ: 16 Cơ Hội, 16 Quỹ Cộng Đồng.</li>
+                </ul>
+              </section>
+
+              {/* Xếp thứ tự lượt */}
+              <section>
+                <h3 className="font-bold text-indigo-300 mb-2">Xếp thứ tự lượt</h3>
+                <p>Đầu ván cả bàn đổ xúc xắc một lượt để quyết định ai đi trước. Ai bằng điểm nhau thì đổ lại riêng nhóm đó cho tới khi phân định.</p>
               </section>
 
               {/* Lượt chơi */}
@@ -64,21 +88,23 @@ export function HelpButton() {
                   <li>Đổ 2 xúc xắc, đi theo số điểm.</li>
                   <li>Đổ đôi được đi thêm lượt.</li>
                   <li>Đổ đôi 3 lần liên tiếp thì vào tù.</li>
+                  <li>Mỗi lượt có <b>30 giây không hoạt động</b> — cứ bấm một nút bất kỳ là đồng hồ chạy lại từ đầu.</li>
                 </ul>
               </section>
 
               {/* Mua đất */}
               <section>
                 <h3 className="font-bold text-indigo-300 mb-2">Mua đất</h3>
-                <p>Dừng ở ô đất trống → mua hoặc bỏ qua (bỏ qua thì đem ra đấu giá).</p>
+                <p>Dừng ở ô đất trống thì bạn chọn mua hoặc bỏ qua. <b>Bỏ qua thì ô đó vẫn thuộc ngân hàng</b> và chờ người sau — bản này không có đấu giá.</p>
               </section>
 
               {/* Tiền thuê */}
               <section>
                 <h3 className="font-bold text-indigo-300 mb-2">Tiền thuê</h3>
                 <ul className="space-y-1 ml-4 list-disc">
-                  <li>Dừng ở đất người khác phải trả tiền thuê.</li>
-                  <li>Sở hữu trọn nhóm màu thì thuê gấp đôi và được xây nhà.</li>
+                  <li>Dừng ở đất người khác thì phải trả tiền thuê.</li>
+                  <li>Sở hữu trọn nhóm màu thì thuê <b>gấp đôi</b> — nhưng chỉ áp dụng khi ô đó <b>chưa xây nhà</b>. Xây rồi thì tính theo bậc nhà.</li>
+                  <li>Ô tiện ích tính theo bội số xúc xắc, không phải số tiền cố định.</li>
                 </ul>
               </section>
 
@@ -86,61 +112,63 @@ export function HelpButton() {
               <section>
                 <h3 className="font-bold text-indigo-300 mb-2">Xây dựng</h3>
                 <ul className="space-y-1 ml-4 list-disc">
-                  <li>Sở hữu trọn nhóm màu → xây 1→4 nhà rồi lên Khách Sạn.</li>
-                  <li>Phải xây đều giữa các ô trong cùng nhóm màu.</li>
-                  <li>Xây/bán/cầm cố ở panel "Tài sản của tôi".</li>
+                  <li><b>Chỉ xây được khi bạn đang đứng trên chính ô đất của mình.</b> Đây là điểm khác lớn nhất so với luật cờ tỷ phú quen thuộc.</li>
+                  <li><b>Không cần</b> sở hữu trọn nhóm màu, và <b>không có</b> luật xây đều.</li>
+                  <li>Lần đáp đầu tiên (lúc mua): xây được tối đa 4 nhà.</li>
+                  <li>Từ lần đáp thứ hai trở đi: mở khoá nâng lên Khách Sạn.</li>
+                  <li>Không xây được trên ô đang cầm cố.</li>
                 </ul>
               </section>
 
               {/* Cầm cố */}
               <section>
                 <h3 className="font-bold text-indigo-300 mb-2">Cầm cố</h3>
-                <p>Thiếu tiền có thể cầm cố đất (nhận 50% giá), chuộc lại trả thêm 10%.</p>
-              </section>
-
-              {/* Đấu giá / Giao dịch */}
-              <section>
-                <h3 className="font-bold text-indigo-300 mb-2">Đấu giá & Giao dịch</h3>
-                <ul className="space-y-1 ml-4 list-disc">
-                  <li>Từ chối mua → đấu giá với tất cả người chơi.</li>
-                  <li>Bấm "Giao dịch" để trao đổi đất/tiền/thẻ với người khác.</li>
-                </ul>
+                <p>Thiếu tiền thì cầm cố đất để nhận <b>50%</b> giá mua. Chuộc lại tốn 50% cộng thêm 10% lãi. Ô đang cầm cố không thu tiền thuê và không xây được.</p>
               </section>
 
               {/* Nhà tù */}
               <section>
                 <h3 className="font-bold text-indigo-300 mb-2">Nhà tù</h3>
                 <ul className="space-y-1 ml-4 list-disc">
-                  <li>Ra tù bằng cách trả $50.</li>
+                  <li>Trả $50 để ra.</li>
                   <li>Dùng thẻ "Ra Tù Miễn Phí".</li>
-                  <li>Hoặc đổ xúc xắc đôi.</li>
+                  <li>Hoặc đổ được xúc xắc đôi.</li>
+                </ul>
+              </section>
+
+              {/* Ô Sân Bay */}
+              <section>
+                <h3 className="font-bold text-indigo-300 mb-2"><span aria-hidden="true">✈️</span> Ô Sân Bay (ô 20)</h3>
+                <ul className="space-y-1 ml-4 list-disc">
+                  <li>Mặc định bật; chủ phòng có thể tắt ở sảnh.</li>
+                  <li>Đáp xuống ô này thì mua vé <b>$100</b> để bay tới bất kỳ ô đất trống nào, hoặc ô đất của chính bạn.</li>
+                  <li>Bay <b>không</b> được thưởng tiền đi qua ô Bắt Đầu. Tới nơi thì xử lý như đáp xuống bình thường — nên bay về đất của mình là cách xây nhà chủ động.</li>
                 </ul>
               </section>
 
               {/* Thẻ Cơ Hội / Quỹ Cộng Đồng */}
               <section>
-                <h3 className="font-bold text-indigo-300 mb-2">Cơ Hội & Quỹ Cộng Đồng</h3>
-                <p>Rút thẻ và làm theo hướng dẫn.</p>
+                <h3 className="font-bold text-indigo-300 mb-2">Cơ Hội &amp; Quỹ Cộng Đồng</h3>
+                <p>Tổng 32 lá (16 mỗi loại). Rút thẻ và làm theo nội dung ghi trên đó.</p>
               </section>
 
               {/* Đi qua ô GO */}
               <section>
                 <h3 className="font-bold text-indigo-300 mb-2">Ô Bắt Đầu (GO)</h3>
-                <p>Đi qua ô Bắt Đầu nhận $300, đáp đúng ô Bắt Đầu nhận $600.</p>
+                <p>Đi qua ô Bắt Đầu nhận $300, đáp <b>đúng</b> ô Bắt Đầu nhận $600.</p>
               </section>
 
               {/* Phá sản */}
               <section>
                 <h3 className="font-bold text-indigo-300 mb-2">Phá sản</h3>
-                <p>Không đủ tiền trả nợ kể cả sau khi bán/cầm cố → phá sản, tài sản chuyển cho chủ nợ.</p>
+                <p>Nợ mà không đủ tiền thì bạn được gom tiền trước: bán nhà, cầm cố đất. Chỉ khi bán hết vẫn không đủ mới tính là phá sản, và toàn bộ tài sản chuyển cho chủ nợ.</p>
               </section>
 
               {/* Mẹo */}
               <section>
                 <h3 className="font-bold text-emerald-400 mb-2"><span aria-hidden="true">💡</span> Mẹo chiến lược</h3>
-                <p>Ưu tiên gom trọn 1 nhóm màu để xây nhà — đó là nguồn thu lớn nhất!</p>
+                <p>Vì chỉ xây được khi đứng trên đất của mình, hãy mua những ô <b>gần nhau</b> để vòng nào cũng có cơ hội đáp lại mà nâng cấp. Và đừng quên ba cửa thắng nhanh — gom 4 nhà ga thường rẻ hơn nhiều so với đua xây khách sạn.</p>
               </section>
-
             </div>
           </div>
         </div>
