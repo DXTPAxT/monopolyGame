@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AlertCircle, HelpCircle, LogOut, Volume2, VolumeX, X } from 'lucide-react';
 import { layView, type GameViewProps } from '../games/registry';
 import { ChatPanel } from './ChatPanel';
@@ -7,6 +7,9 @@ import { isSoundMuted, setSoundMuted } from '../utils/sound';
 import type { ChatMessage } from '../types/game';
 import { TourModal } from './tour/TourModal';
 import { layTour, coTour } from '../games/tourRegistry';
+import { useViewport } from '../hooks/useViewport';
+import { BottomSheet } from './mobile/BottomSheet';
+import { MobileNavBar, TAB_MINI, type MiniPanel } from './mobile/MobileNavBar';
 
 interface Props extends GameViewProps {
   gameId: string;
@@ -26,6 +29,18 @@ export function MiniGameScreen(props: Props) {
   const { gameId, title, roomCode, chats, sendChat, errorMsg, clearError, ...viewProps } = props;
   const [muted, setMuted] = useState(isSoundMuted());
   const [moTour, setMoTour] = useState(false);
+
+  const { isMobile } = useViewport();
+  const [bangMo, setBangMo] = useState<MiniPanel | null>(null);
+  // Rời khỏi cỡ mobile thì đóng tấm trượt, nếu không nó kẹt lại vô hình.
+  useEffect(() => { if (!isMobile) setBangMo(null); }, [isMobile]);
+
+  /** Thoát về sảnh — dùng chung cho nút desktop và nút trong tấm trượt. */
+  const thoatVeSanh = () => {
+    try { localStorage.removeItem('ctp_token'); localStorage.removeItem('ctp_room'); } catch { /* ignore */ }
+    window.location.reload();
+  };
+
   const toggleMute = () => { const v = !muted; setSoundMuted(v); setMuted(v); };
 
   const View = layView(gameId);
@@ -70,14 +85,15 @@ export function MiniGameScreen(props: Props) {
         </div>
       </header>
 
-      <div className="flex-1 overflow-hidden flex flex-col md:flex-row gap-4 p-4">
+      {/* pb dưới md: chừa chỗ cho thanh tab đáy (52px) + tai thỏ. Từ md trở lên trả về p-4 như cũ. */}
+      <div className="flex-1 overflow-hidden flex flex-col md:flex-row gap-4 p-4 pb-[calc(60px+env(safe-area-inset-bottom))] md:pb-4">
         <main className="flex-1 overflow-auto rounded-3xl border border-slate-900 bg-slate-950 p-4">
           {View ? <View {...viewProps} /> : (
             <p className="text-slate-400 text-sm">Chưa có giao diện cho game "{gameId}".</p>
           )}
         </main>
 
-        <aside className="w-full md:w-[280px] flex flex-col gap-3 shrink-0 overflow-hidden">
+        <aside className="hidden md:flex w-[280px] flex-col gap-3 shrink-0 overflow-hidden">
           <div className="flex-[3] overflow-hidden">
             <GameLogs logs={logs} />
           </div>
@@ -85,16 +101,40 @@ export function MiniGameScreen(props: Props) {
             <ChatPanel chats={chats} sendChat={sendChat} />
           </div>
           <button
-            onClick={() => {
-              try { localStorage.removeItem('ctp_token'); localStorage.removeItem('ctp_room'); } catch { /* ignore */ }
-              window.location.reload();
-            }}
+            onClick={thoatVeSanh}
             className="w-full py-2.5 shrink-0 bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-500 rounded-xl text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-2"
           >
             <LogOut size={12} aria-hidden="true" /> Thoát ra Sảnh
           </button>
         </aside>
       </div>
+
+      {/* MOBILE: thanh tab đáy + tấm trượt. Nhờ vậy khung game chiếm gần trọn màn hình. */}
+      {isMobile && (
+        <>
+          <MobileNavBar
+            tabs={TAB_MINI}
+            active={bangMo}
+            onOpen={(p) => setBangMo((cur) => (cur === p ? null : p))}
+          />
+
+          <BottomSheet open={bangMo === 'log'} onClose={() => setBangMo(null)} title="Nhật ký trận đấu" heightMode="tall">
+            <div className="h-[55vh]">
+              <GameLogs logs={logs} luonMoRong />
+            </div>
+            <button
+              onClick={thoatVeSanh}
+              className="w-full mt-4 py-3 bg-slate-800 border border-slate-700 text-slate-300 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 active:scale-[0.98]"
+            >
+              <LogOut size={14} aria-hidden="true" /> Thoát ra Sảnh
+            </button>
+          </BottomSheet>
+
+          <BottomSheet open={bangMo === 'chat'} onClose={() => setBangMo(null)} title="Trò chuyện" heightMode="tall">
+            <ChatPanel chats={chats} sendChat={sendChat} />
+          </BottomSheet>
+        </>
+      )}
 
       {moTour && layTour(gameId) && (
         <TourModal

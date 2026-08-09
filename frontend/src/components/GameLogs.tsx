@@ -3,11 +3,18 @@ import { Terminal, ChevronDown, ChevronUp, Coins, HelpCircle, Gift, ShieldAlert,
 
 interface GameLogsProps {
   logs: string[];
+  /**
+   * Luôn mở rộng, và bỏ luôn nút thu gọn ở header.
+   * Dùng khi `GameLogs` đã nằm trong một tấm trượt dành riêng cho nó (mobile) — ở đó việc
+   * thu gọn không còn ý nghĩa. Mặc định `false` để giữ nguyên hành vi cũ trên desktop.
+   */
+  luonMoRong?: boolean;
 }
 
-export function GameLogs({ logs }: GameLogsProps) {
+export function GameLogs({ logs, luonMoRong = false }: GameLogsProps) {
   const logEndRef = useRef<HTMLDivElement>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [tuMoRong, setTuMoRong] = useState(false);
+  const expanded = luonMoRong || tuMoRong;
 
   useEffect(() => {
     if (expanded) {
@@ -85,12 +92,13 @@ export function GameLogs({ logs }: GameLogsProps) {
 
   return (
     <div className={`flex flex-col bg-slate-950 border border-slate-900/60 rounded-xl overflow-hidden transition-all duration-300 shadow-inner ${
-      expanded ? 'h-[185px]' : 'h-[52px]'
+      luonMoRong ? 'h-full' : expanded ? 'h-[185px]' : 'h-[52px]'
     }`}>
       {/* Header clickable để mở rộng/thu gọn */}
       <button
-        onClick={() => setExpanded(!expanded)}
-        className="w-full py-1.5 px-3 bg-slate-900/40 border-b border-slate-900/40 hover:bg-slate-900/85 transition-colors flex items-center justify-between shrink-0 select-none"
+        onClick={() => setTuMoRong(!tuMoRong)}
+        disabled={luonMoRong}
+        className="w-full py-1.5 px-3 bg-slate-900/40 border-b border-slate-900/40 hover:bg-slate-900/85 transition-colors flex items-center justify-between shrink-0 select-none disabled:cursor-default"
       >
         <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
           <Terminal size={12} className="text-cyan-500/70" /> Nhật ký trận đấu
