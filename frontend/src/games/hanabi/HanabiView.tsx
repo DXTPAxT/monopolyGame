@@ -19,13 +19,10 @@ function LaNgua({ la, sang }: { la: La; sang?: boolean }) {
   );
 }
 
-/** Một lá ÚP — chỉ hiện manh mối đã nhận. Dùng cho tay của chính mình. */
-function LaUp({ ghiChu, chon, onClick }: {
-  ghiChu: GhiChu; chon: boolean; onClick: () => void;
-}) {
+/** Câu mô tả cho trình đọc màn hình — phải nói rõ CẢ phần loại trừ, không chỉ phần đã biết chắc.
+    Dùng chung cho tay mình (LaUp) lẫn tay đối phương (GhiChuNho) — cùng một GhiChu, cùng luật đọc. */
+function moTaGhiChu(ghiChu: GhiChu): string {
   const { mau, so } = docGhiChu(ghiChu);
-
-  // Câu mô tả cho trình đọc màn hình — phải nói rõ CẢ phần loại trừ, không chỉ phần đã biết chắc.
   const tenMauLoai = ghiChu.mauLoai.map((m) => TEN_MAU[m]);
   const phanMau = mau
     ? TEN_MAU[mau]
@@ -37,24 +34,14 @@ function LaUp({ ghiChu, chon, onClick }: {
     : ghiChu.soLoai.length > 0
       ? `không phải số ${ghiChu.soLoai.join(', ')}`
       : 'chưa biết số';
-  const nhan = `${phanMau}; ${phanSo}`;
+  return `${phanMau}; ${phanSo}`;
+}
 
+/** Phần "nhớ hộ" — chấm màu/chữ số đã bị LOẠI TRỪ. Chỉ hiện khi chưa biết chắc phần đó.
+    Dùng chung cho tay mình (LaUp) lẫn tay đối phương (GhiChuNho). */
+function PhanLoaiTru({ ghiChu, mau, so }: { ghiChu: GhiChu; mau: MauLa | null; so: number | null }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={chon}
-      aria-label={nhan}
-      className={`w-14 h-20 rounded-lg border-2 flex flex-col items-center justify-center gap-0.5 transition-all ${
-        mau ? LOP_MAU[mau] : 'bg-slate-700 border-slate-500'
-      } ${chon ? 'ring-4 ring-cyan-300 -translate-y-2' : 'hover:-translate-y-1'}`}
-    >
-      <span className="text-2xl font-black text-white drop-shadow">{so ?? '?'}</span>
-      <span className="text-[9px] leading-tight text-white/80 px-0.5 text-center">
-        {mau ? TEN_MAU[mau] : '?'}
-      </span>
-      {/* Dấu phủ định — phần "nhớ hộ". Chỉ hiện khi chưa biết chắc.
-          Mỗi chấm = một màu đã bị loại, tô ĐÚNG màu đó, làm mờ để phân biệt với thông tin đã chắc. */}
+    <>
       {!mau && ghiChu.mauLoai.length > 0 && (
         <span className="flex items-center gap-0.5 flex-wrap justify-center max-w-full" aria-hidden="true">
           {/* Dấu ✗ là bắt buộc: thiếu nó thì một chấm đỏ nằm cạnh những lá tô đỏ
@@ -73,7 +60,64 @@ function LaUp({ ghiChu, chon, onClick }: {
           ✗{ghiChu.soLoai.map((n) => n).join('')}
         </span>
       )}
+    </>
+  );
+}
+
+/** Một lá ÚP — chỉ hiện manh mối đã nhận. Dùng cho tay của chính mình. */
+function LaUp({ ghiChu, chon, onClick }: {
+  ghiChu: GhiChu; chon: boolean; onClick: () => void;
+}) {
+  const { mau, so } = docGhiChu(ghiChu);
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={chon}
+      aria-label={moTaGhiChu(ghiChu)}
+      className={`w-14 h-20 rounded-lg border-2 flex flex-col items-center justify-center gap-0.5 transition-all ${
+        mau ? LOP_MAU[mau] : 'bg-slate-700 border-slate-500'
+      } ${chon ? 'ring-4 ring-cyan-300 -translate-y-2' : 'hover:-translate-y-1'}`}
+    >
+      <span className="text-2xl font-black text-white drop-shadow">{so ?? '?'}</span>
+      <span className="text-[9px] leading-tight text-white/80 px-0.5 text-center">
+        {mau ? TEN_MAU[mau] : '?'}
+      </span>
+      <PhanLoaiTru ghiChu={ghiChu} mau={mau} so={so} />
     </button>
+  );
+}
+
+/**
+ * Ghi chú thu nhỏ dưới MỘT lá của đối phương — lá đã lộ mặt (LaNgua) nên KHÔNG cần nhắc lại
+ * đây là lá gì, chỉ cần nói rõ HỌ đã được biết những gì về nó (để tránh mách trùng thông tin).
+ * Trước đây chỗ này chỉ có ký hiệu đếm '✓✓'/'✓'/'·', làm mất phần chi tiết "biết chắc cái gì,
+ * loại trừ cái gì" mà LaUp vẫn hiện đủ cho tay mình — nay dùng lại đúng cách hiển thị đó.
+ */
+function GhiChuNho({ ghiChu }: { ghiChu: GhiChu }) {
+  const { mau, so } = docGhiChu(ghiChu);
+  const rong = !mau && !so && ghiChu.mauLoai.length === 0 && ghiChu.soLoai.length === 0;
+
+  return (
+    <div
+      className="flex flex-col items-center gap-0.5 min-h-[10px] w-11"
+      aria-label={`Người này đã biết: ${moTaGhiChu(ghiChu)}`}
+    >
+      {/* Phần đã biết chắc. Màu vẽ bằng CHẤM chứ không bằng chữ: lá đối phương đã ngửa nên
+          tên màu là thừa, mà "Xanh dương" ở khung 44px thì xuống dòng làm hàng lởm chởm.
+          Dấu ✓ đối xứng với dấu ✗ của PhanLoaiTru — thiếu nó thì chấm đậm (đã biết) và chấm
+          mờ (bị loại) chỉ khác nhau độ mờ, quá dễ đọc ngược. */}
+      {(mau || so) && (
+        <span className="flex items-center gap-0.5 leading-none" aria-hidden="true">
+          <span className="text-[8px] text-emerald-300">✓</span>
+          {mau && <span className={`w-2 h-2 rounded-full ring-1 ring-white/60 ${LOP_MAU[mau]}`} />}
+          {so && <span className="text-[8px] font-bold text-slate-200">{so}</span>}
+        </span>
+      )}
+      <PhanLoaiTru ghiChu={ghiChu} mau={mau} so={so} />
+      {rong && <span className="text-[9px] text-slate-600 leading-none">·</span>}
+    </div>
   );
 }
 
@@ -268,14 +312,7 @@ export function HanabiView({ view, playerId, isHost, sendAction, restartGame }: 
                 {(p.tay ?? []).map((la, i) => (
                   <div key={la.id} className="flex flex-col items-center gap-1">
                     <LaNgua la={la} sang={laNguoiNhan && oSang.includes(i)} />
-                    <span className="text-[9px] text-slate-500">
-                      {(() => {
-                        const { mau, so } = docGhiChu(p.ghiChu[i]);
-                        if (mau && so) return '✓✓';
-                        if (mau || so) return '✓';
-                        return '·';
-                      })()}
-                    </span>
+                    <GhiChuNho ghiChu={p.ghiChu[i]} />
                   </div>
                 ))}
               </div>
