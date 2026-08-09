@@ -107,8 +107,8 @@ export const coupTour: TourScript = {
     },
     {
       anchor: NEO.xuCuaToi,
-      title: 'Xu dùng để mua đòn mạnh',
-      body: 'Ám sát tốn 3 xu, Đảo chính tốn 7 xu và không ai cản được. Từ 10 xu trở lên bạn BẮT BUỘC phải Đảo chính, không được làm gì khác.',
+      title: 'Xu để mua hai đòn hạ bài',
+      body: 'Ám sát (3 xu) và Đảo chính (7 xu) làm cùng một việc: đối thủ phải lật bỏ MỘT lá — không phải loại họ ngay, muốn hạ hẳn một người thì phải đánh trúng hai lần. Khác nhau ở chỗ Ám sát rẻ nhưng bịa được nên bị thách và bị Nữ Bá Tước chặn, còn Đảo chính đắt gấp đôi để đổi lấy việc không ai cản nổi. Từ 10 xu trở lên bạn BẮT BUỘC phải Đảo chính.',
       view: van(),
     },
     {
@@ -137,8 +137,8 @@ export const coupTour: TourScript = {
     },
     {
       anchor: NEO.nutPhanUng,
-      title: 'Bị nhắm thì vẫn còn cửa chặn',
-      body: 'An định Ám sát bạn. Bạn có thể tự nhận là Nữ Bá Tước để chặn — thật hay bịa đều được. Nhưng An lại có quyền thách ngược lại lời chặn đó.',
+      title: 'Bị nhắm thì vẫn còn hai cửa',
+      body: 'An định Ám sát bạn — trúng là bạn mất một lá. Bạn chọn: tự nhận Nữ Bá Tước để chặn (thật hay bịa đều được, nhưng An có quyền thách ngược), hoặc thách thẳng rằng An làm gì có Sát Thủ. Dù gỡ được bằng cách nào thì 3 xu An đã trả vẫn mất luôn, không hoàn lại.',
       view: VAN_DANG_CHAN,
     },
     {

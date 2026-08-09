@@ -80,7 +80,7 @@ export const MO_TA_HANH_DONG: Record<CoupActionKind, string> = {
   foreign_aid: '+2 xu · Công Tước chặn được',
   coup: '−7 xu · buộc đối thủ mất 1 lá',
   tax: '+3 xu · cần Công Tước',
-  assassinate: '−3 xu · cần Sát Thủ',
+  assassinate: '−3 xu · buộc đối thủ mất 1 lá · cần Sát Thủ',
   steal: '+2 xu từ đối thủ · cần Đội Trưởng',
   exchange: 'đổi bài · cần Đại Sứ',
 };

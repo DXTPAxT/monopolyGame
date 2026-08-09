@@ -61,7 +61,7 @@ export function latLa(state: CoupState, p: CoupPlayer, vai: CoupRole): boolean {
   const la = p.influences.find((i) => !i.revealed && i.role === vai);
   if (!la) return false;
   la.revealed = true;
-  state.logs.push(`🃏 ${p.name} lật ${TEN_VAI[vai]} — mất 1 ảnh hưởng.`);
+  state.logs.push(`🃏 ${p.name} lật ${TEN_VAI[vai]} — mất 1 lá.`);
   if (laUp(p).length === 0) {
     p.eliminated = true;
     state.logs.push(`☠️ ${p.name} đã bị loại khỏi ván.`);
@@ -167,7 +167,7 @@ export function apDungHieuUng(state: CoupState, p: PendingAction): void {
     case 'assassinate':
       if (target && !target.eliminated) {
         state.logs.push(
-          `🗡️ ${target.name} trúng ${TEN_HANH_DONG[p.kind]} — phải mất 1 ảnh hưởng.`,
+          `🗡️ ${target.name} trúng ${TEN_HANH_DONG[p.kind]} — phải mất 1 lá.`,
         );
         batMatLa(state, target.id);
       }
