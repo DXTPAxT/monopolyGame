@@ -317,4 +317,49 @@ Plan: `docs/superpowers/plans/2026-08-09-game-coganh.md`
   nên component không remount giữa các bước.
 - Backend 771 test xanh, `tsc` sạch. FE 88 test xanh, `vite build` exit 0.
 
+## SỬA SAU REVIEW (2026-08-09, Cờ Gánh)
+
+**Engine sạch, giao diện sạch, người thực thi bám plan gần như tuyệt đối.** Đăng ký đúng 7
+dòng ở 4 chỗ, không đụng file cấm nào, cạm bẫy `moPhongChon` (giá trị dự phòng chứ không
+phải giá trị khởi tạo `useState`) tránh đúng. Ván giả trong tour đã đối chiếu tay từng thế
+cờ — luật dạy trong hướng dẫn không sai chỗ nào.
+
+**Nhưng game hoàn toàn không chơi được, và đó là lỗi THIẾT KẾ trong plan.**
+
+1. **🐛 Cờ Gánh không hiện ở sảnh → không ai chọn được → cả 1678 dòng là code chết.**
+   `components/lobby/GamePicker.tsx` giữ một mảng `DANH_SACH_GAME` **gõ tay**, và việc nó
+   phải khớp `GAME_MODULES` bên backend chỉ được nhắc bằng **một dòng comment**. Không test
+   nào, không kiểu nào ép. Thêm game thứ 5 xong thì `tsc` xanh, 771 test xanh, `vite build`
+   exit 0 — mà game không tồn tại với người dùng.
+   > Gốc lỗi nằm ở plan: mục "Global Constraints" liệt kê **4 điểm đăng ký** và thiếu chỗ
+   > thứ 5 này; prompt phiên 24 lại còn cấm sửa `GameLobby.tsx`. Người thực thi làm đúng
+   > những gì được bảo.
+   → Nay `BANG_GAME: Record<GameId, …>` — **thiếu một game là `tsc` ĐỎ**. Đã kiểm chứng
+   bằng cách gỡ `'coganh'` khỏi union: `TS2353 … 'coganh' does not exist in type
+   'Record<GameId, …>'`. Đổi một lỗi câm thành lỗi biên dịch, cùng cách đã dùng cho điểm
+   neo tour.
+
+2. **Bốn bản sao của `GameId` trôi dạt khắp frontend**, và chúng **đã lệch từ đợt Coup**:
+   `hooks/useRoom.ts` vẫn còn là `'monopoly' | 'nothanks' | 'skull'` — thiếu `coup` suốt từ
+   trước mà không ai biết, vì payload socket không có kiểu nên không chỗ nào báo. Nay cả
+   `GamePicker` lẫn `useRoom` dùng chung union duy nhất xuất từ `types/game.ts`.
+
+3. **🐛 Một cú chạm bị nuốt ở bàn cờ.** `chanClickRef` bật lên khi chạm giữ 400 ms và chỉ
+   được tắt trong `onClick`. Chạm giữ rồi **kéo ngón tay ra ngoài nút mới thả** thì `onClick`
+   của nút đó không bao giờ chạy → cờ kẹt `true` → **cú chạm hợp lệ kế tiếp bị bỏ qua**.
+   Nay xoá cờ ở đầu mỗi lần nhấn, **trước lệnh return sớm** (nút không phải điểm đến cũng
+   phải được xoá, nếu không lỗi vẫn còn nguyên khi bấm vào quân của mình).
+
+4. Kéo con trỏ ra khỏi nút nay xoá luôn phần xem trước, không để đọng vệt sáng.
+
+5. `rules.ts` mở đầu bằng "Hàm thuần" nhưng `timNhomBiVay` dùng một `Uint8Array` khai ở cấp
+   module và sửa nó. **Chưa gây lỗi** vì mọi lời gọi đều tuần tự — nhưng nó biến hàm thuần
+   thành hàm có trạng thái ẩn, trên bàn 25 ô thì tối ưu này không đổi lấy được gì. Trả về
+   `Set` cục bộ.
+
+> **Bài học cho game thứ 6:** cổng chất lượng hiện tại (test + `tsc` + `build`) **không phát
+> hiện được game mới có tới tay người dùng hay không**. Trước khi coi là xong, phải mở sảnh
+> nhìn thấy thẻ game — hoặc tốt hơn, tiếp tục chuyển các danh sách gương thành thứ trình
+> biên dịch kiểm được.
+
 
