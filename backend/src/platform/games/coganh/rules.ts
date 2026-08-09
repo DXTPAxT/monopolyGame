@@ -110,19 +110,16 @@ export function timGanh(ban: Quan[], den: number, ben: BenCo): number[] {
  * Các nhóm độc lập với nhau nên không cần lặp tới khi ổn định: đổi màu một nhóm chỉ biến
  * quân địch thành quân ta, KHÔNG sinh ra điểm trống mới, mà khí đếm theo điểm trống.
  */
-const DA_XET_BUF = new Uint8Array(SO_DIEM);
-
 export function timNhomBiVay(ban: Quan[], mau: BenCo): number[] {
-  DA_XET_BUF.fill(0);
-  const daXet = DA_XET_BUF;
+  const daXet = new Set<number>();
   const ketQua: number[] = [];
 
   for (let i = 0; i < SO_DIEM; i++) {
-    if (ban[i] !== mau || daXet[i] === 1) continue;
+    if (ban[i] !== mau || daXet.has(i)) continue;
 
     const nhom: number[] = [];
     const hangDoi: number[] = [i];
-    daXet[i] = 1;
+    daXet.add(i);
     let coKhi = false;
 
     while (hangDoi.length > 0) {
@@ -130,8 +127,8 @@ export function timNhomBiVay(ban: Quan[], mau: BenCo): number[] {
       nhom.push(u);
       for (const v of KE[u]) {
         if (ban[v] === 0) coKhi = true;
-        else if (ban[v] === mau && daXet[v] === 0) {
-          daXet[v] = 1;
+        else if (ban[v] === mau && !daXet.has(v)) {
+          daXet.add(v);
           hangDoi.push(v);
         }
       }

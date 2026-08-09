@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
-import type { Player, ChatMessage, RoomSettings } from '../types/game';
+import type { Player, ChatMessage, RoomSettings, GameId } from '../types/game';
 import { playClickSound } from '../utils/sound';
 import { mergeLogs } from '../utils/mergeLogs';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000';
 
-export type GameId = 'monopoly' | 'nothanks' | 'skull';
+export type { GameId } from '../types/game';
 
 /** State game đã lọc theo người xem. Hình dạng cụ thể tuỳ từng game. */
 export interface GameView {

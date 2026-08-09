@@ -1,7 +1,8 @@
 import { Users } from 'lucide-react';
+import type { GameId } from '../../types/game';
 
 export interface GameInfo {
-  id: 'monopoly' | 'nothanks' | 'skull' | 'coup';
+  id: GameId;
   displayName: string;
   description: string;
   minPlayers: number;
@@ -10,35 +11,43 @@ export interface GameInfo {
 }
 
 /**
- * Danh sách game hiện có. Thêm game mới = thêm 1 phần tử vào đây
- * (phải khớp với GAME_MODULES bên backend).
+ * Bảng game hiện có, PHẢI khớp với GAME_MODULES bên backend.
+ *
+ * Kiểu `Record<GameId, ...>` là cố ý: thêm một game mới vào union `GameId` mà quên khai ở
+ * đây thì `tsc` ĐỎ NGAY. Trước đây chỗ này là mảng gõ tay và việc "phải khớp với backend"
+ * chỉ được nhắc bằng một dòng comment — hậu quả là game thứ 5 thêm xong mà không hiện ở
+ * sảnh, không ai chọn được, và không có test hay trình biên dịch nào báo.
  */
-export const DANH_SACH_GAME: GameInfo[] = [
-  {
-    id: 'monopoly',
+const BANG_GAME: Record<GameId, Omit<GameInfo, 'id'>> = {
+  monopoly: {
     displayName: 'Cờ Tỷ Phú',
     description: 'Mua đất, xây nhà, làm phá sản đối thủ.',
     minPlayers: 2, maxPlayers: 6, emoji: '🏠',
   },
-  {
-    id: 'nothanks',
+  nothanks: {
     displayName: 'Không, Cảm Ơn!',
     description: 'Né lá bài điểm cao. Luật 3 dòng, nghĩ mệt hơn tưởng.',
     minPlayers: 2, maxPlayers: 6, emoji: '🙅',
   },
-  {
-    id: 'skull',
+  skull: {
     displayName: 'Sọ & Hoa Hồng',
     description: 'Đặt thẻ úp, đấu giá, rồi lật. Trúng Sọ là mất thẻ.',
     minPlayers: 2, maxPlayers: 6, emoji: '💀',
   },
-  {
-    id: 'coup',
+  coup: {
     displayName: 'Đảo Chính',
     description: 'Bịa vai, thách nhau, hạ bệ đối thủ. Nói dối bị bắt là mất bài.',
     minPlayers: 2, maxPlayers: 6, emoji: '🎭',
   },
-];
+  coganh: {
+    displayName: 'Cờ Gánh',
+    description: 'Cờ dân gian Việt Nam. Ăn quân bằng gánh và vây — quân đổi màu chứ không bị loại.',
+    minPlayers: 2, maxPlayers: 2, emoji: '⚫',
+  },
+};
+
+export const DANH_SACH_GAME: GameInfo[] = (Object.keys(BANG_GAME) as GameId[])
+  .map((id) => ({ id, ...BANG_GAME[id] }));
 
 interface Props {
   gameId: string;

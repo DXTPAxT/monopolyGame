@@ -113,8 +113,15 @@ export interface HouseRules {
   sellDeedOutright: boolean;
   airportMode: boolean;
 }
+/**
+ * Gương của `GameId` bên backend (`backend/src/platform/types.ts`).
+ * Thêm game mới thì sửa ở ĐÂY — `GamePicker.tsx` dùng lại union này và sẽ báo lỗi biên dịch
+ * cho tới khi bảng game ở đó được cập nhật theo.
+ */
+export type GameId = 'monopoly' | 'nothanks' | 'skull' | 'coup' | 'coganh';
+
 export interface RoomSettings {
-  gameId: 'monopoly' | 'nothanks' | 'skull' | 'coup';
+  gameId: GameId;
   startingMoney: number;
   gameMode: GameMode;
   houseRules: HouseRules;

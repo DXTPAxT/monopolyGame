@@ -56,6 +56,11 @@ export function BanCo({ s, benCuaToi, dangToiLuot, onDi }: Props) {
 
   // — Chạm giữ 400ms trên mobile: hiện xem trước mà KHÔNG đi nước đó —
   const batDauGiu = (i: number) => {
+    // Xoá cờ ở ĐẦU mỗi lần nhấn. Nếu lần chạm giữ trước kết thúc ngoài nút (kéo ngón tay ra
+    // rồi mới thả) thì onClick của nút đó không chạy, cờ kẹt lại true và sẽ nuốt mất cú chạm
+    // hợp lệ tiếp theo. Đặt ở đây thì cờ không bao giờ sống sót qua hai lần nhấn.
+    // PHẢI đứng TRƯỚC lệnh return sớm bên dưới — nút không phải điểm đến cũng cần được xoá cờ.
+    chanClickRef.current = false;
     if (!nuocToi(i)) return;
     giuRef.current = window.setTimeout(() => {
       chanClickRef.current = true;   // chặn đúng một cú click ngay sau đó
@@ -67,6 +72,11 @@ export function BanCo({ s, benCuaToi, dangToiLuot, onDi }: Props) {
       clearTimeout(giuRef.current);
       giuRef.current = null;
     }
+  };
+  /** Kéo ngón tay/chuột ra khỏi nút: bỏ luôn phần xem trước để không đọng lại vệt sáng. */
+  const roiNut = () => {
+    huyGiu();
+    setXemTruoc(null);
   };
   const khiClick = (i: number) => {
     huyGiu();
@@ -123,8 +133,8 @@ export function BanCo({ s, benCuaToi, dangToiLuot, onDi }: Props) {
               onClick={() => khiClick(i)}
               onPointerDown={() => batDauGiu(i)}
               onPointerUp={huyGiu}
-              onPointerLeave={huyGiu}
-              onPointerCancel={huyGiu}
+              onPointerLeave={roiNut}
+              onPointerCancel={roiNut}
               onMouseEnter={() => { if (nuoc) setXemTruoc(i); }}
               onMouseLeave={() => setXemTruoc(null)}
               disabled={!dangToiLuot}
