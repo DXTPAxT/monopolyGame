@@ -66,6 +66,12 @@ export const coGanhTour: TourScript = {
     },
     {
       anchor: NEO.banCo,
+      title: 'Tám quân mỗi bên, và tổng luôn là 16',
+      body: 'Bàn 5×5 có 25 điểm. Mỗi bên vào trận với 8 quân xếp kín một nửa vành ngoài — trọn một hàng 5 quân cộng 3 điểm trên cột bên cạnh — chừa vùng giữa 3×3 trống. Vì quân bị ăn ĐỔI MÀU chứ không bị nhấc ra, tổng trên bàn luôn đúng 16 quân từ đầu tới cuối. Hệ quả rất lớn: mỗi quân bạn ăn được là chênh lệch HAI quân, vì bạn được thêm một còn đối phương mất một. Đó là lý do một nước gánh trúng hai quân đủ sức lật ngược cả ván.',
+      view: van(),
+    },
+    {
+      anchor: NEO.banCo,
       title: 'Bàn 5×5, và những đường chéo xen kẽ',
       body: 'Quân đi MỘT bước theo đường kẻ, sang điểm trống. Nhìn kỹ: không phải điểm nào cũng có đường chéo. Điểm ở tâm đi được 8 hướng, điểm ngay bên cạnh nó chỉ đi được dọc và ngang. Đây là thứ quyết định cả ván cờ.',
       view: van(),
