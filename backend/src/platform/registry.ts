@@ -8,6 +8,7 @@ import { noThanksModule } from './games/nothanks/module';
 import { skullModule } from './games/skull/module';
 import { coupModule } from './games/coup/module';
 import { coGanhModule } from './games/coganh/module';
+import { hanabiModule } from './games/hanabi/module';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const GAME_MODULES: Record<GameId, GameModule<any>> = {
@@ -16,6 +17,7 @@ export const GAME_MODULES: Record<GameId, GameModule<any>> = {
   skull: skullModule,
   coup: coupModule,
   coganh: coGanhModule,
+  hanabi: hanabiModule,
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

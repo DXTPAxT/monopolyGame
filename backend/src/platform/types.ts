@@ -5,7 +5,7 @@
 
 import { RoomSettings, Player } from '../game/types';
 
-export type GameId = 'monopoly' | 'nothanks' | 'skull' | 'coup' | 'coganh';
+export type GameId = 'monopoly' | 'nothanks' | 'skull' | 'coup' | 'coganh' | 'hanabi';
 
 /** Hành động client gửi lên. `type` bắt buộc, phần còn lại tuỳ game. */
 export interface GameAction {
