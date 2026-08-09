@@ -185,6 +185,23 @@ như vô nghĩa. Đã cân nhắc nới đồng hồ lên 90 giây và **quyết
 mất khoảng 3 giây, xong vẫn còn ~57 giây để đi; còn ai mất mạng thật quá 60 giây thì xử
 thua đúng là kết quả mong muốn.
 
+**Cuộc đua hai đồng hồ — đã lần cả hai nhánh, và đây là điều kiện để nó vô hại.**
+`index.ts` dòng ~390 gọi `broadcastState` khi có người mất kết nối, mà `broadcastState`
+re-arm đồng hồ nước đi. Nên khi người **đang tới lượt** rớt mạng, hai đồng hồ 60 giây khởi
+động gần như cùng lúc và đua nhau:
+
+| Nhánh thắng cuộc đua | Đường đi | Kết cục |
+|---|---|---|
+| Đồng hồ nước đi | `onTimeout` → `ketThuc` = đối thủ thắng, `lyDo: 'het_gio'` | đối thủ thắng |
+| Ân hạn reconnect | `leaveRoom` → `onPlayerLeave` → `ketThuc` = đối thủ thắng, `lyDo: 'roi_phong'` | đối thủ thắng |
+
+Cùng một kết cục nên cuộc đua vô hại — **nhưng chỉ khi `onPlayerLeave` không ghi đè
+`ketThuc` đã có sẵn.** Nếu nó ghi đè, nhánh chậm hơn sẽ dựng lại kết quả trên một ván đã kết
+thúc. Đây là ràng buộc bắt buộc, không phải khuyến nghị — xem §7 và test tương ứng ở §8.1.
+
+`send_chat` (dòng ~220) **không** gọi `broadcastState`, đã kiểm — nên không ai câu giờ được
+bằng cách nhắn tin liên tục.
+
 ---
 
 ## 3. Mô hình dữ liệu
@@ -202,9 +219,22 @@ export interface CoGanhPlayer {
   ben: BenCo;
 }
 
+/**
+ * Lý do kết thúc, dạng MÃ chứ không phải câu chữ.
+ * Giao diện tự dịch sang tiếng Việt. Không được để giao diện so khớp chuỗi hiển thị —
+ * chữ hiển thị là thứ sẽ sửa, mã thì không.
+ */
+export type LyDoKetThuc =
+  | 'het_quan'      // đối phương còn 0 quân
+  | 'het_gio'       // hết 60 giây
+  | 'roi_phong'     // đối phương thoát hẳn
+  | 'het_nuoc_di'   // lưới an toàn §2.8
+  | 'lap_the'       // lặp thế cờ lần thứ 3
+  | 'qua_dai';      // chạm 200 nước
+
 export type KetThuc =
-  | { loai: 'thang'; winnerId: string; lyDo: string }
-  | { loai: 'hoa'; lyDo: string };
+  | { loai: 'thang'; winnerId: string; lyDo: LyDoKetThuc }
+  | { loai: 'hoa'; lyDo: LyDoKetThuc };
 
 /** Một nước đi được, kèm các ô sẽ đổi màu nếu đi nước đó. */
 export interface GoiYNuoc {
@@ -344,7 +374,7 @@ là thông tin hoàn hảo, đối thủ tự tính được hết. Chỉ để 
 | `handleAction` | đúng 1 nhánh `di_chuyen`, mặc định `Hành động không hợp lệ.` |
 | `viewFor` | §6 |
 | `isFinished` | `ketThuc !== null` |
-| `onPlayerLeave` | chưa kết thúc → đối thủ thắng, lý do `Đối thủ rời phòng`. **KHÔNG splice `players`** |
+| `onPlayerLeave` | **`ketThuc` đã có thì KHÔNG ghi đè**, chỉ ghi log. Chưa có thì đối thủ thắng, `lyDo: 'roi_phong'`. **KHÔNG splice `players`** |
 | `shouldAbort` | `ketThuc === null` |
 | `relinkPlayer` | đổi id trong `players` **và trong `ketThuc.winnerId`** |
 | `rejoinableName` | `ketThuc` rồi thì `null`, chưa thì trả tên |
@@ -374,7 +404,7 @@ nên xảy ra) thì đây là đường thoát, phòng còn về được sảnh
 |---|---|
 | `backend/test/coganh.rules.test.ts` | `KE` (góc 3 · tâm 8 · `(0,1)` 3 · **tổng bậc 112**) · bàn khởi đầu 8/8/9 đúng ô · gánh 1 hướng, 2 hướng cùng lúc, **không dây chuyền**, **tự chui vào không bị ăn** · dò nhóm + khí · vây nhóm 1 quân (chẹt), nhóm 4 quân, nhiều nhóm cùng lúc · `bamThe` · `tinhGoiY` |
 | `backend/test/coganh.engine.test.ts` | 7 guard §5 · thắng khi địch còn 0 quân · hoà do lặp thế lần 3 · hoà do chạm 200 nước · `onTimeout` xử thua · `nuocCuoi.an` đúng · thứ tự dòng log |
-| `backend/test/coganh.module.test.ts` | `viewFor` có `goiY` cho người tới lượt và `{}` cho người kia, **và không chứa `lichSuThe`** · `onPlayerLeave` giữ đủ 2 người · `relinkPlayer` đổi cả `winnerId` · `rejoinableName` · `shouldAbort` |
+| `backend/test/coganh.module.test.ts` | `viewFor` có `goiY` cho người tới lượt và `{}` cho người kia, **và không chứa `lichSuThe`** · `onPlayerLeave` giữ đủ 2 người · **`onPlayerLeave` KHÔNG ghi đè `ketThuc` đã có** (ca đua hai đồng hồ, §2.9) · `relinkPlayer` đổi cả `winnerId` · `rejoinableName` · `shouldAbort` |
 | `backend/test/coganh.batBien.test.ts` | Xem §8.2 |
 | `frontend/src/games/coganh/hinhHoc.test.ts` | `toaDo()` và `duongKe()` — **26 nét** (5 ngang + 5 dọc + 16 chéo), chéo chính khi `(h+c)` chẵn và chéo phụ khi lẻ |
 
@@ -465,15 +495,41 @@ Coup là component nội bộ đóng gói biến đếm cục bộ; viết lại
 
 ### 9.3 Một trường chỉ dành cho hướng dẫn
 
-`CoGanhViewState` có thêm **`moPhongChon?: number`**, dùng làm giá trị khởi tạo cho ô đang
-chọn trong `BanCo`.
+`CoGanhViewState` có thêm **`moPhongChon?: number`**.
 
 > **Server không bao giờ gửi trường này.** Nó tồn tại vì "ô đang được chọn" là state cục bộ
 > bên trong `BanCo`, không nằm trong `view` — nên nếu không có nó, kịch bản hướng dẫn **không
 > có đường nào** bảo bàn cờ hiện sẵn chấm đích, và bước 2 của tour sẽ ra một bàn cờ trống
 > trơn kèm lời giải thích về thứ không hiện ra.
 
-Ghi comment đúng câu này ngay tại chỗ khai báo.
+**Phải dùng nó làm GIÁ TRỊ DỰ PHÒNG, tuyệt đối không phải giá trị khởi tạo của `useState`:**
+
+```tsx
+const [chonTay, setChonTay] = useState<number | null>(null);
+const dangChon = chonTay ?? view.moPhongChon ?? null;   // ĐÚNG
+
+// const [dangChon] = useState(view.moPhongChon ?? null);   // SAI — xem dưới
+```
+
+Lý do, đã kiểm bằng code chứ không suy đoán: `TourModal.tsx` dòng ~43 render `<View>` ở
+**cùng một vị trí trong cây React qua mọi bước, không có `key`**. React coi đó là cùng một
+instance, mà `useState(x)` chỉ đọc `x` ở lần mount đầu tiên. Dùng làm giá trị khởi tạo thì
+`moPhongChon` của bước 2 **không bao giờ có tác dụng** — trừ khi người dùng vào tour đúng ở
+bước 2, tức là lỗi sẽ ẩn hiện thất thường, loại khó chịu nhất.
+
+Cách dự phòng còn an toàn tuyệt đối vì sân khấu tour có `pointer-events-none` (dòng ~39) —
+trong tour không ai bấm được vào bàn, nên `chonTay` luôn `null` và `moPhongChon` luôn thắng.
+Ngoài tour thì `moPhongChon` luôn `undefined` nên `chonTay` toàn quyền. Hai chế độ không bao
+giờ giẫm chân nhau.
+
+> **KHÔNG sửa `TourModal.tsx` để thêm `key={buoc}`.** Đó cũng chữa được lỗi, nhưng file này
+> là hạ tầng chung của 3 tour đang chạy, không có test nào che, và chưa ai kiểm bằng trình
+> duyệt. Sửa cục bộ trong `BanCo` thì bán kính ảnh hưởng bằng không.
+
+Hệ quả kéo theo, cần biết khi viết kịch bản: sân khấu tour `pointer-events-none` nên
+**hiệu ứng xem trước khi rê chuột cũng không chạy được trong tour**. Vì vậy bước 3–5 dạy gánh
+và vây phải kể chuyện bằng `nuocCuoi.an` (trạng thái sẵn có trong view), chứ không trông vào
+tương tác chuột.
 
 ---
 
@@ -537,8 +593,12 @@ Ghi rõ để không ai tự ý thêm:
 - **Không** bàn cỡ khác, **không** dị bản luật khác.
 - **Không** lưu ván, xem lại ván, xếp hạng nhiều ván.
 - **Không** 3D.
-- **Không** đổi luật hay giao diện của 4 game hiện có.
+- **Không** đổi luật hay giao diện của 4 game hiện có, **không** sửa `TourModal.tsx` (§9.3).
 - **Không** thêm hay đổi tên sự kiện socket nào.
+- **Không lật bàn theo người xem.** Cả hai người nhìn cùng một hướng, quân Trắng luôn ở
+  trên. Lật bàn cho "quân mình luôn ở dưới" là quy ước hay của cờ, nhưng nó tạo ra hai hệ
+  chỉ số (hiển thị và logic) phải ánh xạ qua lại — đúng loại lỗi câm, mà lại nằm ở tầng
+  frontend, tầng duy nhất không có test nào che. Không đáng đổi ở phiên bản đầu.
 
 ---
 
