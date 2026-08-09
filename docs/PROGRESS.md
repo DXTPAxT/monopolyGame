@@ -518,3 +518,13 @@ Plan: `docs/superpowers/plans/2026-08-10-huong-dan-day-du.md`
   > người tin điều ngược lại.
 - Frontend `tsc -b` sạch, **97 test xanh**, `vite build` exit 0. Backend không đụng, **879 test xanh**.
 
+**Đo lại bằng Playwright ở khâu review** (Task 7 của plan không được ghi lại kết quả nên đã đo lại
+từ đầu): **10/10 tổ hợp đạt** — 5 game mini × 2 cỡ màn (1280×720 và 390×844). Với mỗi tổ hợp:
+số bước đúng kỳ vọng (hanabi 8 · nothanks 7 · skull 8 · coup 11 · coganh 8), thẻ chú thích
+**không tràn mép** (số đo tràn lớn nhất là **−8px** ở mobile, tức vẫn nằm trong khung), không
+lỗi console, lỗ sáng khoét đúng phần tử của bước mới.
+
+> Cạm bẫy khi đo lại: thẻ chú thích **không có** thuộc tính `data-*` riêng. Lớp bọc ngoài mang
+> `role="dialog"` nhưng phủ kín màn hình (`fixed inset-0`) — đo nhầm nó thì **lúc nào cũng báo
+> ĐẠT**. Selector đúng là `[role="dialog"][aria-label="Hướng dẫn chơi"] > div.absolute.bg-slate-900`.
+
