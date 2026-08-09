@@ -5,14 +5,15 @@ Tôi đang phát triển một nền tảng game bàn cờ online tại thư m�
 
 TÓM TẮT TRẠNG THÁI (2026-08-09, nhánh `feat/multi-game-platform`):
 
-Nền tảng đa game dùng chung sảnh, mã phòng, chat, reconnect và hướng dẫn chơi. Hiện có 5 game chơi được:
+Nền tảng đa game dùng chung sảnh, mã phòng, chat, reconnect và hướng dẫn chơi. Hiện có 6 game chơi được:
 - Cờ Tỷ Phú (Monopoly) — bàn 2.5D, xúc xắc 3D react-three-fiber
 - Không, Cảm Ơn! (No Thanks!) — bài 3..35, chip
 - Sọ & Hoa Hồng (Skull) — bluff, có thông tin bí mật
 - Đảo Chính (Coup) — 5 vai, bịa/thách/chặn, 7 pha, đồng hồ 20 giây
 - Cờ Gánh — cờ dân gian VN, ĐÚNG 2 người, bàn 5×5, gánh + vây
+- Pháo Hoa (Hanabi) — game hợp tác, 2–5 người, giấu bài chính mình, mách màu/số
 
-Backend 771 test xanh (47 file), frontend 88 test xanh, tsc sạch cả hai, vite build exit 0.
+Backend 879 test xanh (53 file), frontend 97 test xanh (6 file), tsc sạch cả hai, vite build exit 0.
 
 KIẾN TRÚC — thêm game mới rẻ vì đã có sẵn:
 - `backend/src/platform/types.ts` — hợp đồng `GameModule` với 10 hook: init, handleAction, viewFor, isFinished, onPlayerLeave, shouldAbort, relinkPlayer, rejoinableName, timerSeconds, onTimeout.
@@ -37,22 +38,22 @@ BA THỨ CÓ SẴN, LÀM RẺ HẲN MỘT SỐ GAME:
 QUY TRÌNH (giữ nguyên): brainstorm → spec vào `docs/superpowers/specs/` → plan chi tiết vào `docs/superpowers/plans/` → thực thi TDD, commit sau mỗi task. Cổng chất lượng sau mỗi task:
   cd backend; npm test; npx tsc --noEmit
   cd frontend; npx tsc -b; npm run build; npx vitest run
-Số test xanh KHÔNG được giảm. `docs/superpowers/PROMPTS-GEMINI.md` chứa prompt chia theo phiên để giao cho agent yếu (Gemini) — hiện đã có 25 phiên.
+Số test xanh KHÔNG được giảm. `docs/superpowers/PROMPTS-GEMINI.md` chứa prompt chia theo phiên để giao cho agent yếu (Gemini) — hiện đã có 31 phiên.
 
 BÀI HỌC ĐÃ TRẢ GIÁ — đừng lặp lại:
 1. Luôn chạy `tsc` kèm `npm test`, không bao giờ chỉ chạy test.
 2. Mọi ngẫu nhiên qua tham số `rng: () => number`; test luồng chơi thì tự gán thẳng state.
 3. Log là một phần hành vi; thứ tự dòng có ý nghĩa.
-4. `viewFor` phải giấu ĐỦ mọi nguồn, không chỉ bài đối thủ. Coup có 4 nguồn; Cờ Gánh phải bỏ `lichSuThe` vì lý do payload chứ không phải bí mật.
-5. Với game nhiều pha, test viết tay KHÔNG ĐỦ — bắt buộc có phép quét vét cạn kiểu `{skull,coup}.deadlockSweep.test.ts`. Game KHÔNG có pha chờ thì thay bằng test bất biến gieo hạt cố định kiểu `coganh.batBien.test.ts` (rẻ hơn nhiều, và commit được vì tất định).
+4. `viewFor` phải giấu ĐỦ mọi nguồn, không chỉ bài đối thủ. Coup có 4 nguồn; Cờ Gánh phải bỏ `lichSuThe`; Hanabi giấu bài của CHÍNH người xem và giấu bộ bài cạn.
+5. Với game nhiều pha, test viết tay KHÔNG ĐỦ — bắt buộc có phép quét vét cạn kiểu `{skull,coup}.deadlockSweep.test.ts`. Game KHÔNG có pha chờ thì thay bằng test bất biến gieo hạt cố định kiểu `coganh.batBien.test.ts`, `hanabi.batBien.test.ts` (rẻ hơn nhiều, và commit được vì tất định).
 6. Sau phép quét, chạy thêm một đợt FUZZ TẠM (không commit, xoá sau): vài nghìn ván ngẫu nhiên. Fuzz KHÔNG thấy được lỗi tính đồng thời và lỗi giao diện.
 7. Agent yếu bám plan gần như 100% khi plan viết sẵn code. Nghĩa là lỗi còn lại thường là lỗi THIẾT KẾ trong plan — review nên soi plan của mình trước.
 8. Gemini hay quên commit. Kiểm `git status` trước tiên.
 9. **Cổng chất lượng KHÔNG phát hiện được "game mới có tới tay người dùng hay không".** Game thứ 5 từng thêm xong với 771 test xanh, tsc sạch, build exit 0 — mà không hiện ở sảnh nên không ai chọn được, toàn bộ 1678 dòng là code chết. Gốc lỗi: plan liệt kê 4 điểm đăng ký và thiếu điểm thứ 5. Trước khi coi là xong, PHẢI mở sảnh nhìn thấy thẻ game.
 10. Danh sách gương gõ tay giữa frontend và backend sẽ trôi dạt trong im lặng. `useRoom.ts` từng thiếu `'coup'` suốt nhiều tháng mà không chỗ nào báo. Cách chữa đã dùng: `Record<GameId, …>` để trình biên dịch ép đủ khoá — cùng ý tưởng với bảng `NEO` của tour.
-11. Ước lượng chi phí sai chủ yếu ở PHẦN TEST, không phải phần code. Ở Cờ Gánh: code lệch ~10%, test lệch **52%**.
+11. Ước lượng chi phí sai chủ yếu ở PHẦN TEST, không phải phần code. Ở Pháo Hoa (Hanabi): code ước 940 dòng (BE 440 + FE 500), thực tế 1033 dòng (BE 525 + FE 508, lệch +9.8%); TEST ước 780 dòng, thực tế 995 dòng (lệch +27.5%). Tổng ước 1870, thực tế 2140 (lệch +14.4%).
 
-VIỆC TÔI MUỐN LÀM TIẾP: thêm game thứ 6. Hãy đọc mục "Danh sách game ứng viên" trong `docs/PROMPT-SESSION-SAU.md` (file này), trình bày lại các lựa chọn cho tôi kèm phân tích CHI PHÍ THỰC TẾ dựa trên số đo 4 game đã ghi trong đó, nói rõ game nào mở ra lãnh thổ mới và game nào trùng lặp với thứ đã có, rồi khuyến nghị một game. Sau khi tôi chọn thì làm theo đúng quy trình spec → plan → prompt Gemini ở trên.
+VIỆC TÔI MUỐN LÀM TIẾP: thêm game thứ 7. Hãy đọc mục "Danh sách game ứng viên" trong `docs/PROMPT-SESSION-SAU.md` (file này), trình bày lại các lựa chọn cho tôi kèm phân tích CHI PHÍ THỰC TẾ dựa trên số đo 5 game đã ghi trong đó, nói rõ game nào mở ra lãnh thổ mới và game nào trùng lặp với thứ đã có, rồi khuyến nghị một game. Sau khi tôi chọn thì làm theo đúng quy trình spec → plan → prompt Gemini ở trên.
 ```
 
 ---
@@ -66,7 +67,8 @@ VIỆC TÔI MUỐN LÀM TIẾP: thêm game thứ 6. Hãy đọc mục "Danh sác
 | Không, Cảm Ơn! | 244 | 275 | 154 | 78 | **751** | 1 |
 | Sọ & Hoa Hồng | 553 | 703 | 262 | 116 | **1634** | 4 |
 | Đảo Chính | 1058 | 1412 | 482 | 151 | **3103** | 7 |
-| **Cờ Gánh** | **462** | **684** | **382** | **130** | **1658** | **0** |
+| Cờ Gánh | 462 | 684 | 382 | 130 | **1658** | 0 |
+| **Pháo Hoa (Hanabi)** | **525** | **995** | **508** | **112** | **2140** | **0** |
 
 **Quy luật cũ vẫn đúng: chi phí tăng gấp đôi mỗi khi số pha chờ tăng, và phần test phình
 nhanh hơn phần code.**

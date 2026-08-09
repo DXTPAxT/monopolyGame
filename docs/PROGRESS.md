@@ -362,4 +362,23 @@ cờ — luật dạy trong hướng dẫn không sai chỗ nào.
 > nhìn thấy thẻ game — hoặc tốt hơn, tiếp tục chuyển các danh sách gương thành thứ trình
 > biên dịch kiểm được.
 
+## ĐÃ XONG THÊM (2026-08-09, game #6 Pháo Hoa)
+
+Spec: `docs/superpowers/specs/2026-08-09-game-hanabi-design.md`
+Plan: `docs/superpowers/plans/2026-08-09-game-hanabi.md`
+Backend **879 test xanh (53 file)**, `tsc` sạch, boot OK. Frontend `tsc -b` sạch, `vite build` exit 0, **97 test xanh (6 file)**.
+
+- **Game hợp tác đầu tiên của nền tảng**: 2–5 người, 5 màu x 10 lá = 50 lá. `viewFor` giấu bài của CHÍNH người xem, công khai bài đồng đội.
+- **Hệ thống ghi chú tích luỹ**: tự động ghi nhận manh mối khẳng định (màu/số) lẫn phủ định (màu/số bị loại) trên từng ô bài úp của chính mình.
+- **Không rò rỉ qua log**: log rút bài cố định mẫu `"{tên} rút 1 lá mới."` — không nêu màu/số khi rút.
+- **Lưới an toàn 4 bảng đăng ký**: `GAME_MODULES` (Record<GameId, ...>), `GAME_VIEWS`, `TOUR_SCRIPTS`, `BANG_GAME` đều kiểm soát bằng kiểu tĩnh, thiếu khoá là `tsc` ĐỎ.
+- **Playwright E2E**: Đã kiểm thử tự động toàn bộ 11 mục (thấy thẻ sảnh, bắt khung WebSocket giấu bài, không rò rỉ log, xem trước/gửi manh mối, khoá nút bỏ khi 8 xu, mask tour 1 rect, F5 tái kết nối, màn 720px không cuộn dọc/ngang, thoát phòng).
+- **Số đo thật (so với ước lượng §8 spec ~1870 dòng):**
+  - Backend src: 525 dòng (đoán 440)
+  - Backend tests: 995 dòng (đoán 780)
+  - FE src: 508 dòng (đoán 500)
+  - FE tour: 112 dòng (đoán 150)
+  - **Tổng**: 2140 dòng (đoán 1870 — lệch +14.4%, chủ yếu do bổ sung test bất biến 300 ván và test chống rò rỉ viewFor).
+
+
 
