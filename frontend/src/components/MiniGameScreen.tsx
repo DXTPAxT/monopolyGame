@@ -85,8 +85,13 @@ export function MiniGameScreen(props: Props) {
         </div>
       </header>
 
-      {/* pb dưới md: chừa chỗ cho thanh tab đáy (52px) + tai thỏ. Từ md trở lên trả về p-4 như cũ. */}
-      <div className="flex-1 overflow-hidden flex flex-col md:flex-row gap-4 p-4 pb-[calc(60px+env(safe-area-inset-bottom))] md:pb-4">
+      {/*
+        Dưới md: lề mỏng (p-2) và chừa đúng 56px cho thanh tab đáy (nav cao 52px + 4px hở)
+        cộng tai thỏ. Trên màn 640px, header 56px + nav 52px đã chiếm sẵn 17% chiều cao, nên
+        từng pixel lề còn lại đều đáng — đây là chỗ Đảo Chính từng bị cắt mất 3 hành động.
+        Từ md trở lên trả về p-4 y như trước, desktop không đổi gì.
+      */}
+      <div className="flex-1 overflow-hidden flex flex-col md:flex-row gap-4 p-2 pb-[calc(56px+env(safe-area-inset-bottom))] md:p-4 md:pb-4">
         <main className="flex-1 overflow-auto rounded-3xl border border-slate-900 bg-slate-950 p-4">
           {View ? <View {...viewProps} /> : (
             <p className="text-slate-400 text-sm">Chưa có giao diện cho game "{gameId}".</p>

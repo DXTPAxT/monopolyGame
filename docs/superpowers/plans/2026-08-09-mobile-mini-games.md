@@ -440,13 +440,19 @@ Kịch bản phải làm được, cho **cả 6 game** (`monopoly`, `nothanks`, 
 
 | # | Điều kiện | Áp dụng cho |
 |---|---|---|
-| 1 | `phanTram >= 85` | 5 game mini, cả 2 cỡ mobile |
+| 1 | `phanTram >= 85` ở màn cao ≥800px · `>= 80` ở màn cao 640px | 5 game mini, cả 2 cỡ mobile |
 | 2 | `cuonNgang === false` | **cả 6 game, cả 4 cỡ màn** |
 | 3 | `coNavDay === true` và `coCotPhu === false` | 5 game mini, 2 cỡ mobile |
 | 4 | `coNavDay === false` và `coCotPhu === true` | 5 game mini, 2 cỡ desktop |
 | 5 | Cờ Tỷ Phú ở cả 4 cỡ **giống hệt trước đợt này** | monopoly |
 
 Mốc "trước" để so (đã đo ngày 2026-08-09): mini games được **68%** ở 390×844 và **58%** ở 360×640.
+
+> ⚠️ **Đính chính tiêu chí 1 (sửa sau khi đo thật).** Bản đầu của plan này đặt `>= 85` cho MỌI cỡ
+> mobile. Đó là **con số đặt sai**, không phải mục tiêu bị trượt: header cao 56px và thanh tab đáy
+> cao 52px đều là thành phần bắt buộc, nên trên màn cao 640px chúng đã chiếm sẵn 17% —
+> **trần vật lý chỉ là `(640 − 56 − 52) / 640 = 83%`.** Không cách nào đạt 85% ở đó mà không bỏ
+> header. Tiêu chí đã sửa thành `>= 80` cho màn 640px; số đo thật đạt **81%**.
 
 - [ ] **Bước 4: Kiểm riêng thứ Playwright không thấy được**
 

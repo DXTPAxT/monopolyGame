@@ -434,3 +434,48 @@ báo cáo tự động của agent về phần HÌNH ẢNH phải được đo l
 
 **Còn tồn đọng:** chưa chơi thử tay một ván trọn vẹn với người thật; chưa kiểm trên điện thoại
 thật; thẩm mỹ tổng thể so với 5 game kia chưa đối chiếu.
+
+## ĐÃ XONG THÊM (2026-08-09, mobile cho 5 game mini)
+
+Plan: `docs/superpowers/plans/2026-08-09-mobile-mini-games.md`
+Frontend `tsc -b` sạch, `vite build` exit 0, **97 test xanh**. Backend không đụng, **879 test xanh**.
+
+**Vấn đề:** Cờ Tỷ Phú có đợt mobile riêng từ T4.4 (thanh tab đáy + tấm trượt) nên trên điện thoại
+rất tốt. Năm game mini dùng chung `MiniGameScreen` thì **chưa từng có đợt nào** — nó chỉ xếp dọc
+cột phụ desktop (nhật ký + chat + nút Thoát) xuống dưới khung game, ăn cố định **165px**.
+
+**Cách chữa:** sửa đúng **một** chỗ dùng chung, cả 5 game hưởng. Không đụng file riêng của game nào
+(`frontend/src/games/**` là vùng cấm trong cả đợt).
+- `MobileNavBar` tổng quát hoá thành hàm generic `<T extends string>` nhận danh sách tab; khai sẵn
+  `TAB_MONOPOLY` (3 tab, giữ nguyên) và `TAB_MINI` (2 tab: Nhật ký · Chat).
+- `MiniGameScreen`: cột phụ đổi thành `hidden md:flex`; thêm thanh tab đáy + 2 tấm trượt; lề dưới
+  `md` thu về `p-2` và chừa đúng 56px cho thanh nav.
+- `GameLogs` thêm prop tuỳ chọn `luonMoRong` (mặc định `false`) để trong tấm trượt nó mở sẵn.
+  *(An toàn tuyệt đối với Cờ Tỷ Phú: đã grep toàn `src/`, `GameLogs` chỉ `MiniGameScreen` dùng.)*
+- Nút "Thoát ra Sảnh" nằm **trong tấm trượt Nhật ký**, không chiếm tab riêng — đúng quyết định
+  Cờ Tỷ Phú đã dùng (nó để nút Thoát trong tấm trượt "Người chơi").
+
+**Số đo thật — khung game chiếm bao nhiêu phần chiều cao màn hình:**
+
+| Màn | Trước | Sau |
+|---|---|---|
+| iPhone 390×844 | 68% | **86%** |
+| Android nhỏ 360×640 | 58% | **81%** |
+| Desktop 1280×800 | 89% | 89% (không đổi) |
+| Desktop 1280×720 | 88% | 88% (không đổi) |
+
+Kiểm đủ **6 game × 4 cỡ màn** bằng Playwright, mọi tiêu chí đạt: không cuộn ngang ở bất kỳ ô nào ·
+thanh nav chỉ hiện dưới `md` · cột phụ chỉ hiện từ `md` · Cờ Tỷ Phú không đổi gì · vùng tay đối thủ
+của Pháo Hoa vẫn > 0px trên mobile.
+
+**Kết quả nhìn được:**
+- **Đảo Chính** trước bị cắt mất 3 hành động ("Ám sát"/"Cướp" nửa vời, "Đổi bài" khuất hẳn) — nay
+  hiện đủ cả 7 hành động lẫn đồng hồ đếm ngược.
+- **Không, Cảm Ơn!** trước cắt mất người chơi thứ hai — nay hiện đủ.
+
+⚠️ **Một tiêu chí trong plan bị đặt sai, đã đính chính thay vì lờ đi.** Bản đầu đặt "khung game
+≥ 85% ở mọi cỡ mobile". Trên màn cao 640px điều đó **bất khả thi**: header 56px + nav 52px đã
+chiếm sẵn 17%, nên trần vật lý chỉ `(640−56−52)/640 = 83%`. Tiêu chí đã sửa thành ≥80% cho cỡ đó.
+
+**Còn tồn đọng:** chưa kiểm trên máy thật (cảm giác chạm, tai thỏ thật); chưa làm landscape;
+thẩm mỹ tổng thể chưa đối chiếu giữa 6 game.
