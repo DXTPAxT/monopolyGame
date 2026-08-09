@@ -101,6 +101,12 @@ export const coupTour: TourScript = {
     },
     {
       anchor: NEO.luoiNguoiChoi,
+      title: 'Mười lăm lá — mỗi vai có tới BA bản',
+      body: 'Bộ bài gồm 15 lá: 5 vai, mỗi vai đúng 3 lá. Mỗi người được chia 2 lá úp và 2 xu; số lá thừa nằm úp giữa bàn. Con số 3 đó quan trọng hơn vẻ ngoài của nó: khi hai người cùng tuyên bố mình là Công Tước, rất có thể CẢ HAI đều đang nói thật. Đây chính là lý do thách bừa rất đắt — bạn dễ tưởng ai đó nói dối chỉ vì vai kia "đã có người nhận rồi".',
+      view: van(),
+    },
+    {
+      anchor: NEO.luoiNguoiChoi,
       title: 'Mục tiêu: còn lại sau cùng',
       body: 'Không tính điểm, không đếm xu. Ai còn bài trên bàn cuối cùng thì thắng. Một ván thường xong trong khoảng 10 phút.',
       view: van(),
